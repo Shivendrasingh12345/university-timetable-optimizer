@@ -1,0 +1,20 @@
+{
+  "milestone": "SC05 M1 Capstone",
+  "baseline": {
+    "algorithm": "Greedy Baseline Heuristic",
+    "fitness": 935.0,
+    "hard_violations": 0,
+    "soft_penalties": 130.0,
+    "execution_time_ms": 2.93,
+    "utilization_pct": 97.77
+  },
+  "genetic_algorithm": {
+    "algorithm": "Genetic Algorithm Optimizer",
+    "fitness": 0.0,
+    "hard_violations": 30,
+    "soft_penalties": 3885.0,
+    "execution_time_ms": 381.91,
+    "utilization_pct": 88.64,
+    "generations_evaluated": 26
+  }
+}

@@ -1,0 +1,50 @@
+<!-- Modular Timetable Grid View Section -->
+<div id="timetable-view-container" class="view-panel active">
+  <div class="view-toolbar">
+    <div class="filter-group">
+      <label for="cohortFilter" class="filter-label">Filter Cohort:</label>
+      <select id="cohortFilter" class="select-control">
+        <option value="ALL">All Cohorts (Master Timetable)</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="roomFilter" class="filter-label">Filter Room:</label>
+      <select id="roomFilter" class="select-control">
+        <option value="ALL">All Rooms</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="facultyFilter" class="filter-label">Filter Faculty:</label>
+      <select id="facultyFilter" class="select-control">
+        <option value="ALL">All Faculty</option>
+      </select>
+    </div>
+
+    <div class="toolbar-spacer"></div>
+
+    <div class="view-stats" id="activeScheduleBadge">
+      <span class="badge-dot"></span>
+      <span id="activeAlgoLabel">No schedule generated yet</span>
+    </div>
+  </div>
+
+  <div class="timetable-grid-wrapper">
+    <table class="timetable-table" id="timetableGrid">
+      <thead>
+        <tr>
+          <th class="time-col-header">Timeslot</th>
+          <th>Monday</th>
+          <th>Tuesday</th>
+          <th>Wednesday</th>
+          <th>Thursday</th>
+          <th>Friday</th>
+        </tr>
+      </thead>
+      <tbody id="timetableBody">
+        <!-- Rendered dynamically via JavaScript -->
+      </tbody>
+    </table>
+  </div>
+</div>

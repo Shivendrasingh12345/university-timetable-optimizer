@@ -1,0 +1,95 @@
+<!-- Modular Comparison & Benchmark View -->
+<div id="comparison-view-container" class="view-panel">
+  <div class="benchmark-header-card">
+    <div class="benchmark-info">
+      <h2>Algorithm Benchmark: Greedy Baseline vs Genetic Algorithm</h2>
+      <p>Evaluate computational efficiency, hard constraint compliance, soft penalty minimization, and convergence dynamics.</p>
+    </div>
+    <button id="runBenchmarkBtn" class="btn btn-primary btn-glow">
+      <span class="icon">⚡</span> Run Live Benchmark Comparison
+    </button>
+  </div>
+
+  <div class="comparison-grid">
+    <!-- Greedy Baseline Card -->
+    <div class="algorithm-card baseline-card">
+      <div class="algo-card-header">
+        <div class="algo-pill baseline-pill">Deterministic Heuristic</div>
+        <h3>Greedy Baseline</h3>
+        <p class="algo-desc">Orders sessions by Degree Heuristic (Lab & Size constraints) and greedily locks best available slot.</p>
+      </div>
+
+      <div class="metrics-list" id="baselineMetricsList">
+        <div class="metric-row">
+          <span>Fitness Score</span>
+          <strong id="baseFitVal">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Hard Violations</span>
+          <strong id="baseHardVal" class="conflict-val">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Soft Penalty Score</span>
+          <strong id="baseSoftVal">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Execution Time</span>
+          <strong id="baseTimeVal">-- ms</strong>
+        </div>
+        <div class="metric-row">
+          <span>Room Utilization</span>
+          <strong id="baseUtilVal">-- %</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Genetic Algorithm Card -->
+    <div class="algorithm-card genetic-card">
+      <div class="algo-card-header">
+        <div class="algo-pill genetic-pill">Metaheuristic Optimizer</div>
+        <h3>Genetic Algorithm</h3>
+        <p class="algo-desc">Evolves population of chromosomes via tournament selection, uniform crossover, mutation, and elitism.</p>
+      </div>
+
+      <div class="metrics-list" id="geneticMetricsList">
+        <div class="metric-row">
+          <span>Fitness Score</span>
+          <strong id="gaFitVal" class="highlight-val">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Hard Violations</span>
+          <strong id="gaHardVal" class="success-val">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Soft Penalty Score</span>
+          <strong id="gaSoftVal">--</strong>
+        </div>
+        <div class="metric-row">
+          <span>Execution Time</span>
+          <strong id="gaTimeVal">-- ms</strong>
+        </div>
+        <div class="metric-row">
+          <span>Room Utilization</span>
+          <strong id="gaUtilVal">-- %</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Convergence Chart Canvas -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <h3>Genetic Algorithm Fitness Convergence</h3>
+        <p>Fitness trajectory across generational evolution iterations</p>
+      </div>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="legend-color best-color"></span> Best Fitness</span>
+        <span class="legend-item"><span class="legend-color avg-color"></span> Population Avg Fitness</span>
+      </div>
+    </div>
+    <div class="canvas-container">
+      <canvas id="convergenceCanvas" width="900" height="260"></canvas>
+    </div>
+  </div>
+</div>

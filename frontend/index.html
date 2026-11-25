@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UniOptima - University Timetable Optimizer | SC05 M1 Capstone</title>
+  <meta name="description" content="Automated University Timetable Optimizer comparing Greedy Baseline Heuristics against Genetic Algorithms with hard and soft constraint satisfaction.">
+  
+  <!-- Modern Typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <img src="assets/logo.svg" alt="UniOptima Logo" class="brand-logo" id="appLogo">
+      <div>
+        <span class="brand-title">UniOptima</span>
+        <span class="brand-badge">SC05 M1</span>
+      </div>
+    </div>
+
+    <!-- View Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Main Navigation">
+      <button class="tab-btn active" data-view="timetable" id="tabTimetableBtn">
+        <span>📅</span> Timetable Grid
+      </button>
+      <button class="tab-btn" data-view="comparison" id="tabComparisonBtn">
+        <span>⚔️</span> Algorithm Comparison
+      </button>
+      <button class="tab-btn" data-view="dataset" id="tabDatasetBtn">
+        <span>📁</span> Dataset Explorer
+      </button>
+    </nav>
+
+    <!-- Header Actions & Connectivity Status -->
+    <div class="header-actions">
+      <div class="status-indicator" title="Backend API status">
+        <span class="pulse-dot" id="connectionStatusDot"></span>
+        <span id="connectionStatusText">Live API Active</span>
+      </div>
+      <button class="btn btn-outline" id="exportCsvBtn" title="Download timetable in CSV format">
+        <span>📥</span> Export CSV
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="app-container">
+
+    <!-- Hero Metric Cards Row -->
+    <section class="hero-stats-grid" aria-label="Key Performance Indicators">
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Schedule Fitness</span>
+          <span class="stat-icon">🎯</span>
+        </div>
+        <div class="stat-value">
+          <span id="heroFitnessVal">--</span>
+          <span class="stat-unit">/ 1000</span>
+        </div>
+        <div class="stat-footer">Target: Maximize fitness score</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Hard Violations</span>
+          <span class="stat-icon">⚠️</span>
+        </div>
+        <div class="stat-value">
+          <span id="heroHardVal">--</span>
+          <span class="stat-unit">conflicts</span>
+        </div>
+        <div class="stat-footer">Target: 0 (Feasible schedule)</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Soft Penalty Score</span>
+          <span class="stat-icon">📉</span>
+        </div>
+        <div class="stat-value">
+          <span id="heroSoftVal">--</span>
+          <span class="stat-unit">pts</span>
+        </div>
+        <div class="stat-footer">Gaps & room mismatch penalties</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Compute Runtime</span>
+          <span class="stat-icon">⚡</span>
+        </div>
+        <div class="stat-value">
+          <span id="heroTimeVal">-- ms</span>
+        </div>
+        <div class="stat-footer">Algorithm execution latency</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-title">Room Utilization</span>
+          <span class="stat-icon">🏛️</span>
+        </div>
+        <div class="stat-value">
+          <span id="heroUtilVal">-- %</span>
+        </div>
+        <div class="stat-footer">Capacity efficiency ratio</div>
+      </div>
+    </section>
+
+    <!-- Interactive Execution Control Bar -->
+    <section class="control-bar" aria-label="Algorithm Controls">
+      <div class="control-group-left">
+        <button class="btn btn-secondary" id="runBaselineBtn">
+          <span>⚙️</span> Run Greedy Baseline
+        </button>
+        <button class="btn btn-primary btn-glow" id="runGeneticBtn">
+          <span>🧬</span> Run Genetic Algorithm
+        </button>
+        <button class="btn btn-outline" id="toggleTuneBtn">
+          <span>🎛️</span> Algorithm Parameters
+        </button>
+      </div>
+
+      <div class="control-group-right">
+        <button class="btn btn-secondary" id="viewViolationsBtn">
+          <span>🔍</span> Inspect Constraints
+        </button>
+      </div>
+    </section>
+
+    <!-- Genetic Algorithm Parameter Tuning Drawer -->
+    <section class="params-box" id="tuningDrawer" aria-label="Algorithm Parameter Tuning">
+      <div class="param-item">
+        <label for="popSizeInput">
+          <span>Population Size</span>
+          <strong id="popSizeVal">40</strong>
+        </label>
+        <input type="range" id="popSizeInput" min="10" max="150" value="40" step="5">
+      </div>
+
+      <div class="param-item">
+        <label for="gensInput">
+          <span>Generations</span>
+          <strong id="gensVal">80</strong>
+        </label>
+        <input type="range" id="gensInput" min="10" max="300" value="80" step="10">
+      </div>
+
+      <div class="param-item">
+        <label for="mutRateInput">
+          <span>Mutation Rate</span>
+          <strong id="mutRateVal">0.15</strong>
+        </label>
+        <input type="range" id="mutRateInput" min="0.01" max="0.5" value="0.15" step="0.01">
+      </div>
+
+      <div class="param-item">
+        <label for="crossRateInput">
+          <span>Crossover Rate</span>
+          <strong id="crossRateVal">0.85</strong>
+        </label>
+        <input type="range" id="crossRateInput" min="0.4" max="1.0" value="0.85" step="0.05">
+      </div>
+    </section>
+
+    <!-- Tab View 1: Timetable Grid -->
+    <div id="timetable-view-container" class="view-panel active">
+      <div class="view-toolbar">
+        <div class="filter-group">
+          <label for="cohortFilter" class="filter-label">Cohort:</label>
+          <select id="cohortFilter" class="select-control">
+            <option value="ALL">All Cohorts (Master Timetable)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="roomFilter" class="filter-label">Room:</label>
+          <select id="roomFilter" class="select-control">
+            <option value="ALL">All Rooms</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="facultyFilter" class="filter-label">Faculty:</label>
+          <select id="facultyFilter" class="select-control">
+            <option value="ALL">All Faculty</option>
+          </select>
+        </div>
+
+        <div class="toolbar-spacer"></div>
+
+        <div class="view-stats" id="activeScheduleBadge">
+          <span class="badge-dot"></span>
+          <span id="activeAlgoLabel">Initializing scheduler...</span>
+        </div>
+      </div>
+
+      <div class="timetable-grid-wrapper">
+        <table class="timetable-table" id="timetableGrid">
+          <thead>
+            <tr>
+              <th class="time-col-header">Timeslot</th>
+              <th>Monday</th>
+              <th>Tuesday</th>
+              <th>Wednesday</th>
+              <th>Thursday</th>
+              <th>Friday</th>
+            </tr>
+          </thead>
+          <tbody id="timetableBody">
+            <!-- Dynamic rows generated via app.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab View 2: Algorithm Benchmark & Comparison -->
+    <div id="comparison-view-container" class="view-panel">
+      <div class="benchmark-header-card">
+        <div class="benchmark-info">
+          <h2>Algorithm Benchmark: Greedy Baseline vs Genetic Algorithm</h2>
+          <p>Side-by-side performance evaluation across hard constraints, soft penalties, utilization, and execution latency.</p>
+        </div>
+        <button id="runBenchmarkBtn" class="btn btn-primary btn-glow">
+          <span>⚡</span> Run Comparative Benchmark
+        </button>
+      </div>
+
+      <div class="comparison-grid">
+        <!-- Greedy Baseline Card -->
+        <div class="algorithm-card baseline-card">
+          <div class="algo-pill baseline-pill">Deterministic Heuristic</div>
+          <h3>Greedy Baseline</h3>
+          <p class="algo-desc">Sorts course sessions by constraint degree (Labs & Cohort size) and greedily assigns the best feasible slot.</p>
+
+          <div class="metrics-list">
+            <div class="metric-row">
+              <span>Fitness Score</span>
+              <strong id="baseFitVal">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Hard Violations</span>
+              <strong id="baseHardVal" class="conflict-val">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Soft Penalty Score</span>
+              <strong id="baseSoftVal">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Execution Time</span>
+              <strong id="baseTimeVal">-- ms</strong>
+            </div>
+            <div class="metric-row">
+              <span>Room Utilization</span>
+              <strong id="baseUtilVal">-- %</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Genetic Algorithm Card -->
+        <div class="algorithm-card genetic-card">
+          <div class="algo-pill genetic-pill">Metaheuristic Optimizer</div>
+          <h3>Genetic Algorithm</h3>
+          <p class="algo-desc">Stochastic evolutionary search using tournament selection, uniform crossover, mutation, and generational elitism.</p>
+
+          <div class="metrics-list">
+            <div class="metric-row">
+              <span>Fitness Score</span>
+              <strong id="gaFitVal" class="highlight-val">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Hard Violations</span>
+              <strong id="gaHardVal" class="success-val">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Soft Penalty Score</span>
+              <strong id="gaSoftVal">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Execution Time</span>
+              <strong id="gaTimeVal">-- ms</strong>
+            </div>
+            <div class="metric-row">
+              <span>Room Utilization</span>
+              <strong id="gaUtilVal">-- %</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Convergence Canvas Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h3>Genetic Algorithm Fitness Convergence</h3>
+            <p>Generational progression of Best Fitness vs Average Population Fitness</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-color best-color"></span> Best Fitness</span>
+            <span class="legend-item"><span class="legend-color avg-color"></span> Population Avg</span>
+          </div>
+        </div>
+        <div class="canvas-container">
+          <canvas id="convergenceCanvas" width="900" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab View 3: Dataset Explorer -->
+    <div id="dataset-view-container" class="view-panel">
+      <div class="dataset-subnav">
+        <button class="subnav-btn active" data-sub="courses">Courses (<span id="dsCoursesCount">0</span>)</button>
+        <button class="subnav-btn" data-sub="rooms">Rooms & Labs (<span id="dsRoomsCount">0</span>)</button>
+        <button class="subnav-btn" data-sub="faculty">Faculty (<span id="dsFacultyCount">0</span>)</button>
+        <button class="subnav-btn" data-sub="cohorts">Student Cohorts (<span id="dsCohortsCount">0</span>)</button>
+        <button class="subnav-btn" data-sub="timeslots">Timeslots (<span id="dsSlotsCount">0</span>)</button>
+      </div>
+
+      <div class="dataset-table-card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead id="datasetThead"></thead>
+            <tbody id="datasetTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Violations Modal Drawer -->
+  <div class="modal-overlay" id="violationsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Constraint Validation Inspector</h3>
+        <button class="btn btn-outline" id="closeViolationsModal" style="padding: 0.25rem 0.6rem;">✕</button>
+      </div>
+      <div class="modal-body" id="violationsList">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State Indicator -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <span id="loadingText">Processing timetable algorithm...</span>
+  </div>
+
+  <!-- App Footer -->
+  <footer class="app-footer">
+    <p>University Timetable Optimizer &bull; SC05 M1 Capstone &bull; FastAPI + HTML5 Vanilla JS</p>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
