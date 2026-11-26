@@ -2,8 +2,15 @@
   "include": [
     "backend"
   ],
+  "exclude": [
+    ".venv",
+    "archive",
+    "**/__pycache__"
+  ],
   "extraPaths": [
     ".",
     "backend"
-  ]
+  ],
+  "venvPath": ".",
+  "venv": ".venv"
 }

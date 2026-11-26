@@ -19,9 +19,13 @@ UniOptima is an automated University Timetable Optimization system designed to s
 
 ```text
 university-timetable-optimizer/
-├── README.md                      # Comprehensive capstone project documentation
-├── requirements.txt               # Backend dependencies (FastAPI, uvicorn, pytest, etc.)
+├── README.MD                      # Comprehensive capstone project documentation
 ├── .gitignore                     # Git ignore rules for Python, IDE, and test artifacts
+├── pyrightconfig.json             # Pyright / Pylance static analysis config (must stay in root)
+├── config/                        # Project & tool configuration files
+│   ├── requirements.txt           # Backend dependencies (FastAPI, uvicorn, pytest, etc.)
+│   └── pytest.ini                 # Pytest configuration
+├── archive/                       # Legacy root CSV copies & archived terminal logs
 ├── backend/                       # Python FastAPI Backend
 │   ├── app/
 │   │   ├── main.py                # FastAPI entry point, CORS, routes & static mounting
@@ -94,7 +98,7 @@ university-timetable-optimizer/
 ### 2. Install Dependencies
 Open a terminal in the `university-timetable-optimizer` directory:
 ```bash
-pip install -r requirements.txt
+pip install -r config/requirements.txt
 ```
 
 ### 3. Run the Backend API Server
@@ -114,7 +118,7 @@ You have two options:
 ### 5. Run Automated Tests
 Execute the full Pytest suite:
 ```bash
-python -m pytest backend/tests -v
+python -m pytest -c config/pytest.ini -v
 ```
 
 ---
