@@ -1,0 +1,7 @@
+{
+  "name": "edge_tight_capacity",
+  "category": "Boundary / Edge Case",
+  "expected_feasible": true,
+  "description": "Boundary scenario where cohort sizes exactly match room capacities.",
+  "seed": 45
+}

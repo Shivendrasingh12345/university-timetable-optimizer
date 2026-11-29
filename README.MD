@@ -160,3 +160,23 @@ python -m pytest -c config/pytest.ini -v
 
 ## 📄 License
 Academic Capstone Project &bull; SC05 Milestone 1
+
+---
+
+## 📊 Step 2: Scenario Generation, Validation & Data Inspection
+
+- **Scenario Generator & Validator:** `backend/app/services/scenario_generator.py`
+  ```bash
+  python -m backend.app.services.scenario_generator
+  ```
+  Generates 5 reproducible scenarios in `data/scenarios/` (`small_feasible`, `typical_feasible`, `large_feasible`, `edge_tight_capacity`, `invalid_capacity_and_lab`) and writes:
+  - `results/reports/step2_data_quality_report.md`
+  - `results/reports/step2_scenario_summary.csv`
+- **Data-Inspection Notebook:** `docs/step2_data_inspection.ipynb` (executed with outputs saved). To re-run:
+  ```bash
+  python -m jupyter nbconvert --to notebook --execute --inplace docs/step2_data_inspection.ipynb
+  ```
+- **Step 2 Automated Tests:** `backend/tests/test_scenarios.py`
+  ```bash
+  python -m pytest -c config/pytest.ini -p no:cacheprovider -q
+  ```

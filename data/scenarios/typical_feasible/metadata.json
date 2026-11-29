@@ -1,0 +1,7 @@
+{
+  "name": "typical_feasible",
+  "category": "Typical / Normal",
+  "expected_feasible": true,
+  "description": "Typical department scenario with 3 cohorts, 9 courses, 4 faculty, 5 rooms, 20 timeslots.",
+  "seed": 43
+}

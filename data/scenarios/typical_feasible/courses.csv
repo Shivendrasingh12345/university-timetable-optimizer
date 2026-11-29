@@ -1,0 +1,10 @@
+course_id,course_name,cohort_id,faculty_id,credits,requires_lab
+CS101,Course 1,C01,F01,2,false
+CS102,Course 2,C01,F02,2,false
+CS103,Course 3 Lab,C01,F03,2,true
+CS104,Course 4,C02,F04,2,false
+CS105,Course 5,C02,F01,2,false
+CS106,Course 6 Lab,C02,F02,2,true
+CS107,Course 7,C03,F03,2,false
+CS108,Course 8,C03,F04,2,false
+CS109,Course 9 Lab,C03,F01,2,true

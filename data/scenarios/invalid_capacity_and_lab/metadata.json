@@ -1,0 +1,7 @@
+{
+  "name": "invalid_capacity_and_lab",
+  "category": "Intentionally Invalid",
+  "expected_feasible": false,
+  "description": "Invalid scenario: cohort size (90) exceeds all room capacities (40) and lab course has no lab rooms.",
+  "seed": 46
+}

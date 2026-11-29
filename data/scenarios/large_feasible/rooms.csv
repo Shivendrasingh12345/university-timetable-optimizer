@@ -1,0 +1,8 @@
+room_id,room_name,capacity,is_lab,building
+R01,Hall 1,70,false,Academic Block
+R02,Hall 2,77,false,Academic Block
+R03,Hall 3,72,false,Academic Block
+R04,Hall 4,74,false,Academic Block
+R05,Hall 5,65,false,Academic Block
+R06,Hall 6,72,false,Academic Block
+R07,Lab 7,68,true,Academic Block
