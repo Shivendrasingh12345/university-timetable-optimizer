@@ -85,3 +85,16 @@ A completely valid, conflict-free timetable achieves 0 hard violations and reach
 - [x] FastAPI REST endpoints for data ingestion, baseline scheduling, GA optimization, and live comparison.
 - [x] Interactive modern Vanilla JS + CSS responsive dashboard with timetable matrix and convergence tracking.
 - [x] Comprehensive automated test suite with Pytest.
+
+---
+
+## 6. Team Members & Responsibilities
+
+> **Note:** Replace the placeholders below with the actual names of the 4 team members before final submission.
+
+| Team Member | Role | Specific Responsibilities |
+|---|---|---|
+| `[Team Member 1 Name]` | Dataset & Data Validation Lead | Preparing CSV datasets (`courses.csv`, `rooms.csv`, `faculty.csv`, `cohorts.csv`, `timeslots.csv`), maintaining `data/README.md`, and verifying data schema/identifier consistency. |
+| `[Team Member 2 Name]` | Constraint Definition & Validator Lead | Defining hard and soft scheduling constraints in `docs/STEP-1.md` and implementing/verifying `backend/app/validators/constraint_validator.py`. |
+| `[Team Member 3 Name]` | Baseline Scheduler Lead | Designing `docs/baseline-pseudocode.md` and implementing the deterministic Greedy Baseline Scheduler (`backend/app/services/baseline_scheduler.py`). |
+| `[Team Member 4 Name]` | Testing, Integration & Evidence Lead | Writing and executing Pytest suites (`backend/tests/`), recording Step 1 test cases (`docs/step1-test-cases.md`), and collecting validation evidence (`docs/evidence/step1/`). |

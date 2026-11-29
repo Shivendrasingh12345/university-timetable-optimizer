@@ -1,0 +1,5 @@
+TC-01 (Valid Dataset & Baseline): assignments=45, hard_violations=0, fitness=935.00
+TC-02 (Invalid Faculty ID): hard_violations=0, codes=[]
+TC-03 (Invalid Room Capacity): room_cap=50, cohort_size=60, hard_violations=1, codes=['CAPACITY_DEFICIT']
+TC-04 (Scheduling Conflict): hard_violations=4, codes=['LAB_REQUIRED', 'ROOM_DOUBLE_BOOKED', 'FACULTY_DOUBLE_BOOKED', 'COHORT_DOUBLE_BOOKED']
+TC-05 (Corrected Valid Dataset): hard_violations=1, fitness=750.00

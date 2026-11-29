@@ -75,7 +75,9 @@ university-timetable-optimizer/
 │   ├── cohorts.csv                # Student batches/sections and student headcount
 │   └── timeslots.csv              # Monday to Friday time periods (09:00 - 15:30)
 ├── docs/                          # Architectural & Design Documentation
-│   ├── STEP-1.md                  # Milestone 1 problem formulation & mathematical model
+│   ├── STEP-1.md                  # Milestone 1 problem formulation, mathematical model & team roles
+│   ├── step1-test-cases.md        # Step 1 test cases and actual validation results
+│   ├── evidence/step1/            # Saved valid/invalid validation outputs
 │   ├── baseline-pseudocode.md     # Greedy baseline pseudocode and complexity analysis
 │   ├── genetic-algorithm.md       # GA chromosome encoding and operator design
 │   └── product-v1-sketch.png      # System architecture and UI flow diagram
