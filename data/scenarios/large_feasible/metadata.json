@@ -1,0 +1,7 @@
+{
+  "name": "large_feasible",
+  "category": "Large Scale",
+  "expected_feasible": true,
+  "description": "Larger scenario with 5 cohorts, 15 courses, 6 faculty, 7 rooms, 30 timeslots.",
+  "seed": 44
+}

@@ -1,0 +1,4 @@
+room_id,room_name,capacity,is_lab,building
+R01,Hall 1,50,false,Academic Block
+R02,Hall 2,50,false,Academic Block
+R03,Lab 3,50,true,Academic Block

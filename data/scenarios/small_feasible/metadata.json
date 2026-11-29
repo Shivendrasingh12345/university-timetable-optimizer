@@ -1,0 +1,7 @@
+{
+  "name": "small_feasible",
+  "category": "Small & Simple",
+  "expected_feasible": true,
+  "description": "Small feasible scenario with 2 cohorts, 4 courses, 2 faculty, 3 rooms, 10 timeslots.",
+  "seed": 42
+}

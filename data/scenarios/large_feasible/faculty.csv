@@ -1,0 +1,7 @@
+faculty_id,name,department,max_hours_per_week,available_days
+F01,Prof. Faculty 1,Computer Science,18,Mon;Tue;Wed;Thu;Fri
+F02,Prof. Faculty 2,Computer Science,18,Mon;Tue;Wed;Thu;Fri
+F03,Prof. Faculty 3,Computer Science,18,Mon;Tue;Wed;Thu;Fri
+F04,Prof. Faculty 4,Computer Science,18,Mon;Tue;Wed;Thu;Fri
+F05,Prof. Faculty 5,Computer Science,18,Mon;Tue;Wed;Thu;Fri
+F06,Prof. Faculty 6,Computer Science,18,Mon;Tue;Wed;Thu;Fri
