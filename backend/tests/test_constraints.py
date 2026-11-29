@@ -63,3 +63,12 @@ def test_hard_constraint_faculty_availability(sample_dataset):
     ]
     violations, metrics = validator.validate(assignments)
     assert any(v.code == "FACULTY_UNAVAILABLE" for v in violations)
+
+def test_hard_constraint_invalid_faculty_id(sample_dataset):
+    validator = ConstraintValidator(sample_dataset)
+    assignments = [
+        Assignment("A1", "CS101", "Intro", "C1", "F_UNKNOWN", "R1", "T1", "Mon", "09:00", "10:00", False, False)
+    ]
+    violations, metrics = validator.validate(assignments)
+    assert metrics.hard_violations_count >= 1
+    assert any(v.code == "INVALID_FACULTY_ID" for v in violations)

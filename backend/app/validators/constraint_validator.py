@@ -73,6 +73,18 @@ class ConstraintValidator:
                 hard_count += 1
                 soft_penalty += 80
 
+            # HARD CONSTRAINT 2b: Valid Faculty Reference
+            if not faculty:
+                violations.append(ConstraintViolation(
+                    violation_type="HARD",
+                    code="INVALID_FACULTY_ID",
+                    description=f"Faculty ID '{a.faculty_id}' does not exist in the dataset.",
+                    severity=100,
+                    affected_ids=[a.assignment_id, a.faculty_id]
+                ))
+                hard_count += 1
+                soft_penalty += 100
+
             # HARD CONSTRAINT 3: Faculty Day Availability
             if faculty and timeslot:
                 if faculty.available_days and timeslot.day not in faculty.available_days:
