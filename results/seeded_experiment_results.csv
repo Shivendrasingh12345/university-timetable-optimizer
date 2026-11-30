@@ -1,0 +1,11 @@
+seed,algorithm,best_fitness,hard_violations,soft_violations,generations,execution_time_ms,feasible
+42,Multi-Objective GA,905.8,0,1,150,1605.15,True
+100,Multi-Objective GA,919.12,0,0,150,1573.52,True
+123,Multi-Objective GA,892.86,0,1,150,1546.73,True
+2026,Multi-Objective GA,912.41,0,1,150,1706.18,True
+2027,Multi-Objective GA,892.86,0,3,150,1690.75,True
+2028,Multi-Objective GA,880.28,0,2,150,1539.11,True
+2029,Multi-Objective GA,886.52,0,2,150,2248.71,True
+2030,Multi-Objective GA,939.85,0,1,150,2054.09,True
+2031,Multi-Objective GA,912.41,0,2,150,2061.88,True
+2032,Multi-Objective GA,919.12,0,1,150,2443.12,True

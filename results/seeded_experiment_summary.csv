@@ -1,0 +1,2 @@
+total_runs,successful_feasible_runs,failed_runs,best_seed,best_fitness,avg_fitness,avg_hard_violations,avg_soft_violations,avg_execution_time_ms
+10,10,0,2030,939.85,906.12,0.0,1.4,1846.92

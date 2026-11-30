@@ -1,0 +1,5 @@
+Timetable Validation Summary
+============================
+Greedy Baseline: feasible=True, fitness=297.62, hard=0, soft=34
+Best GA (seed=2030): feasible=True, fitness=939.85, hard=0, soft=1
+Best Feasible GA (seed=2030): feasible=True, fitness=939.85, hard=0, soft=1
