@@ -68,6 +68,25 @@
       <button id="dismissAlertBtn" class="btn-icon" aria-label="Dismiss alert">✕</button>
     </div>
 
+    <!-- Step 5 Dashboard Overview & Quick-Start Guide -->
+    <section class="panel" style="margin-bottom: 1rem; padding: 1rem 1.25rem;" aria-label="Dashboard Overview">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+        <div>
+          <h1 style="font-size: 1.15rem; margin: 0 0 0.25rem 0;">University Timetable Optimizer (UniOptima)</h1>
+          <p style="margin: 0; font-size: 0.88rem; opacity: 0.85;">
+            Automated academic scheduling using a deterministic <strong>Greedy Baseline Scheduler</strong> (fast clash-free MCVF heuristic)
+            and a <strong>Multi-Objective Genetic Algorithm</strong> (conflict-guided repair + soft quality optimization).
+          </p>
+        </div>
+        <div style="font-size: 0.82rem; opacity: 0.9;">
+          <strong>How to use:</strong>
+          1) Pick a dataset (or upload CSVs in <em>Dataset &amp; Validation</em>) &rarr;
+          2) Run <em>Greedy</em>, <em>GA</em>, or <em>Compare</em> &rarr;
+          3) Inspect Master/Faculty/Room/Cohort views, conflicts &amp; export CSV.
+        </div>
+      </div>
+    </section>
+
     <!-- Project Statistics Strip -->
     <section class="project-stats-strip" aria-label="Project Dataset Statistics">
       <div class="mini-stat">
