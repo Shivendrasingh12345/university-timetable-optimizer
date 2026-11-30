@@ -1,0 +1,4 @@
+Greedy Exact Assignment Match: True (API fit=297.62, Direct fit=297.62)
+GA (seed=42) Exact Assignment Match: True (API fit=621.89, Direct fit=621.89)
+
+T09 OVERALL RESULT: PASS

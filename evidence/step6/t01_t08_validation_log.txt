@@ -1,0 +1,8 @@
+[T01] PASS | Greedy (small): scheduled=45/45, unplaced=0, hard=0, soft=34, fitness=297.62, time=3.56ms
+[T02] PASS | GA (small, seed=42): scheduled=45/45, unplaced=0, hard=0, soft=2, fitness=886.52, time=1887.83ms
+[T03] PASS | Boundary Min (1 session): scheduled=1/1, hard=0, fitness=1000.0 | Boundary Max Large (165 sessions): scheduled=165/165, hard=0
+[T04] PASS | Invalid numeric inputs rejected cleanly: neg_pop HTTP 422, bad_mut HTTP 422
+[T05] PASS | Missing required fields/CSVs detected cleanly: HTTP 422
+[T06] PASS | Inconsistent schedule detected: hard_violations=6, codes=['COHORT_DOUBLE_BOOKED', 'FACULTY_DOUBLE_BOOKED', 'INVALID_FACULTY_ID', 'LAB_REQUIRED', 'ROOM_DOUBLE_BOOKED']
+[T07] PASS | Missing file test (temp copy): courses.csv hidden in temp copy (exists=False); DataLoader safely falls back or reports missing file without crashing
+[T08] PASS | Recovery after restoring courses.csv: scheduled=45/45, hard=0, fitness=297.62
