@@ -1,0 +1,3 @@
+split,samples,mae,rmse,r2_score
+train,74,6.09,10.62,0.998
+test,19,6.48,8.04,0.9922
