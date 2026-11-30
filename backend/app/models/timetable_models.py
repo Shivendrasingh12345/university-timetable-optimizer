@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Set
+from typing import List, Dict, Optional
 
 @dataclass
 class Cohort:
@@ -67,7 +67,7 @@ class TimetableDataset:
 @dataclass
 class ConstraintViolation:
     violation_type: str  # "HARD" or "SOFT"
-    code: str            # e.g., "ROOM_CONFLICT", "FACULTY_CONFLICT", "CAPACITY_OVERFLOW"
+    code: str            # e.g., "ROOM_DOUBLE_BOOKED", "FACULTY_DOUBLE_BOOKED"
     description: str
     severity: int        # Penalty score
     affected_ids: List[str] = field(default_factory=list)
@@ -85,6 +85,9 @@ class ScheduleMetrics:
     faculty_conflict_count: int
     room_conflict_count: int
     cohort_conflict_count: int
+    soft_violations_count: int = 0
+    hard_penalty_score: float = 0.0
+    objective_breakdown: Dict[str, float] = field(default_factory=dict)
 
 @dataclass
 class ScheduleResult:

@@ -965,3 +965,338 @@ body {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ==========================================================================
+   Product V2 Additions (SC05 M2)
+   ========================================================================== */
+
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.select-compact {
+  padding: 0.42rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.alert-banner {
+  background: hsla(350, 89%, 60%, 0.14);
+  border: 1px solid hsla(350, 89%, 60%, 0.45);
+  color: #FECDD3;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.btn-icon {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.15rem 0.4rem;
+}
+
+/* Project Dataset Stats Strip */
+.project-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.mini-stat {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mini-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.mini-stat strong {
+  font-size: 1rem;
+  color: var(--text-main);
+}
+
+/* Conflict Status Banner Pill */
+.conflict-status-pill {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.conflict-status-pill.is-clean {
+  background: hsla(158, 64%, 52%, 0.15);
+  border-color: hsla(158, 64%, 52%, 0.45);
+  color: var(--accent-emerald);
+}
+
+.conflict-status-pill.has-conflicts {
+  background: hsla(350, 89%, 60%, 0.15);
+  border-color: hsla(350, 89%, 60%, 0.45);
+  color: var(--accent-rose);
+}
+
+/* Timetable Perspective Bar */
+.perspective-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.perspective-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+}
+
+.perspective-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.perspective-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-card);
+}
+
+.perspective-btn.active {
+  background: var(--primary-500);
+  color: #FFFFFF;
+}
+
+.session-summary-chip {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Grouped Perspective Cards (Faculty / Room / Cohort Views) */
+.grouped-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1.15rem;
+  margin-top: 0.75rem;
+}
+
+.entity-schedule-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.entity-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.entity-card-header h4 {
+  font-size: 1rem;
+  color: var(--text-main);
+}
+
+.entity-card-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.entity-load-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: hsla(243, 75%, 59%, 0.16);
+  color: #C7D2FE;
+  white-space: nowrap;
+}
+
+.entity-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.entity-mini-table th,
+.entity-mini-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid hsla(222, 28%, 22%, 0.55);
+  text-align: left;
+  vertical-align: top;
+}
+
+.entity-mini-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+/* Insights Grid (Objective Breakdown & Conflict List) */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.insight-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.insight-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.insight-header h3 {
+  font-size: 1rem;
+}
+
+.insight-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.insight-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+}
+
+.objective-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.obj-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.obj-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.obj-track {
+  height: 7px;
+  background: var(--bg-card);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.obj-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-500), var(--accent-purple));
+  border-radius: var(--radius-full);
+}
+
+.inline-conflict-list {
+  max-height: 250px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* CSV Upload Grid */
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.upload-field input[type="file"] {
+  background: var(--bg-card);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem;
+  color: var(--text-main);
+  font-size: 0.78rem;
+}
+
+.upload-feedback {
+  margin-top: 0.85rem;
+  font-size: 0.82rem;
+}
+
+.upload-feedback.is-error {
+  color: #FDA4AF;
+}
+
+.upload-feedback.is-ok {
+  color: var(--accent-emerald);
+}

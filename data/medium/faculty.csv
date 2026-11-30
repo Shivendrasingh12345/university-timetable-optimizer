@@ -1,0 +1,13 @@
+faculty_id,name,department,max_hours_per_week,available_days
+F01,Dr. Alan Turing,Computer Science,14,Mon;Tue;Wed;Thu;Fri
+F02,Prof. Ada Lovelace,Computer Science,14,Mon;Tue;Wed;Thu;Fri
+F03,Dr. Grace Hopper,Computer Science,14,Mon;Tue;Wed;Thu;Fri
+F04,Prof. John von Neumann,Computer Science,14,Mon;Tue;Wed;Thu;Fri
+F05,Dr. Donald Knuth,Computer Science,12,Mon;Tue;Wed;Thu
+F06,Prof. Tim Berners-Lee,Information Technology,14,Mon;Tue;Wed;Thu;Fri
+F07,Dr. Barbara Liskov,Information Technology,12,Tue;Wed;Thu;Fri
+F08,Dr. Claude Shannon,Electronics Engineering,14,Mon;Tue;Wed;Thu;Fri
+F09,Prof. Nikola Tesla,Electronics Engineering,14,Mon;Tue;Wed;Thu;Fri
+F10,Dr. James Watt,Mechanical Engineering,14,Mon;Tue;Wed;Thu;Fri
+F11,Prof. Emmy Noether,Mathematics,14,Mon;Tue;Wed;Thu;Fri
+F12,Dr. Edsger Dijkstra,Computer Science,12,Mon;Wed;Fri;Tue

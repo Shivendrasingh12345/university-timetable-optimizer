@@ -1,166 +1,237 @@
 # 🎓 University Timetable Optimizer (UniOptima)
-> **SC05 M1 Capstone Project** &bull; Automated Combinatorial Optimization for Academic Scheduling
+> **SC05 M2 Capstone Project** &bull; Automated Multi-Objective Combinatorial Optimization for Academic Scheduling
 
-UniOptima is an automated University Timetable Optimization system designed to solve high-dimensional academic scheduling problems. It provides a comparative benchmark between a deterministic **Greedy Baseline Heuristic** (Most Constrained Variable First) and a metaheuristic **Genetic Algorithm Optimizer** under strict hard physical constraints and multi-objective soft quality preferences.
-
----
-
-## 🌟 Key Features
-- **Hard Constraint Enforcement:** Guarantees zero room double-booking, zero faculty time overlaps, zero student cohort concurrent classes, room capacity compliance, lab room equipment verification, and faculty workday availability.
-- **Multi-Objective Soft Optimization:** Minimizes student idle gap hours, distributes multi-credit courses evenly across weekdays, balances faculty daily teaching hours, and maximizes room seating utilization.
-- **Comparative Algorithm Benchmarking:** Side-by-side performance evaluation measuring fitness scores, constraint violation counts, compute execution time (ms), and generational convergence curves.
-- **FastAPI Python Backend:** Clean, modular REST API with Pydantic v2 validation, CORS support, static asset serving, and automatic OpenAPI documentation.
-- **Vanilla Modern Frontend:** Responsive glassmorphic single-page web app built purely with HTML5, CSS3 design tokens, and Vanilla JavaScript—no external frontend framework build steps required.
-- **Standardized CSV Ingestion:** Ingests courses, rooms, faculty, cohorts, and timeslots with dynamic validation and CSV schedule export.
+UniOptima is an automated University Timetable Optimization system that solves high-dimensional academic scheduling problems using a **multi-objective Genetic Algorithm** (M2) and **Greedy Baseline Heuristic**. It enforces strict hard physical constraints while optimizing six soft quality objectives simultaneously.
 
 ---
 
-## 📂 Project Folder Structure
+## 🌟 M2 Key Features
+
+- **Multi-Objective Hard Constraints (7):** Room conflicts, faculty conflicts, cohort conflicts, lab room matching, capacity compliance, faculty availability, and weekly workload limits.
+- **Multi-Objective Soft Optimization (6):** Cohort idle gap minimization, faculty idle gap minimization, faculty workload balancing across days, appropriate room capacity allocation, course distribution across the week, and timeslot utilization balance.
+- **Smooth Penalty Fitness Formula:** `1000 / (1 + penalty/250)` — maintains selection pressure at all constraint levels, never zero-clamping.
+- **Conflict-Guided GA Mutation:** Targeted repair-oriented mutation samples `k` candidate genes and picks the lowest-conflict assignment, ensuring 100% feasible populations.
+- **Three Dataset Sizes:** Small (16 courses, ~45 sessions), Medium (32 courses, ~88 sessions), Large (60 courses, ~165 sessions).
+- **243 Hyperparameter Experiments:** 81 GA configurations × 3 datasets, with reproducible fixed-seed results.
+- **Product V2 Frontend:** Perspective views (Master/Faculty/Room/Cohort), conflict detection panel, objective breakdown bars, experiment analytics table, dataset switcher, and CSV upload.
+- **FastAPI Python Backend:** Clean, modular REST API with Pydantic v2 validation, CORS support, and OpenAPI documentation.
+- **Deployment Ready:** Dockerfile + render.yaml for containerized cloud deployment.
+
+---
+
+## 📂 Project Structure
 
 ```text
 university-timetable-optimizer/
-├── README.MD                      # Comprehensive capstone project documentation
-├── .gitignore                     # Git ignore rules for Python, IDE, and test artifacts
-├── pyrightconfig.json             # Pyright / Pylance static analysis config (must stay in root)
-├── config/                        # Project & tool configuration files
-│   ├── requirements.txt           # Backend dependencies (FastAPI, uvicorn, pytest, etc.)
-│   └── pytest.ini                 # Pytest configuration
-├── archive/                       # Legacy root CSV copies & archived terminal logs
-├── backend/                       # Python FastAPI Backend
-│   ├── app/
-│   │   ├── main.py                # FastAPI entry point, CORS, routes & static mounting
-│   │   ├── models/
-│   │   │   ├── __init__.py
-│   │   │   └── timetable_models.py# Domain dataclasses (Course, Room, Faculty, Assignment)
-│   │   ├── schemas/
-│   │   │   ├── __init__.py
-│   │   │   └── timetable_schemas.py# Pydantic v2 request/response schemas
-│   │   ├── routes/
-│   │   │   ├── __init__.py
-│   │   │   └── timetable_routes.py# Endpoints: /data, /schedule/baseline, /schedule/genetic, /compare, /export
-│   │   ├── services/
-│   │   │   ├── __init__.py
-│   │   │   ├── baseline_scheduler.py # Deterministic Greedy Degree Heuristic
-│   │   │   ├── genetic_algorithm.py  # Metaheuristic GA with Tournament Selection & Elitism
-│   │   │   └── fitness.py            # Objective penalty & fitness evaluation engine
-│   │   ├── database/
-│   │   │   ├── __init__.py
-│   │   │   └── data_loader.py        # CSV dataset loader with fallbacks
-│   │   └── validators/
-│   │       ├── __init__.py
-│   │       └── constraint_validator.py# Hard and soft constraint rules engine
-│   └── tests/                     # Automated Pytest Suite
-│       ├── __init__.py
-│       ├── test_baseline.py       # Baseline heuristic unit tests
-│       ├── test_genetic.py        # Genetic algorithm execution tests
-│       ├── test_constraints.py    # Hard/soft constraint rule validation tests
-│       └── test_api.py            # FastAPI TestClient endpoint integration tests
-├── frontend/                      # Client UI (HTML5, Vanilla CSS, Vanilla JavaScript)
-│   ├── index.html                 # Main dashboard with stats, grid, and benchmark views
-│   ├── pages/
-│   │   ├── timetable-view.html    # Modular timetable grid view template
-│   │   ├── comparison-view.html   # Modular benchmark & convergence view template
-│   │   └── dataset-view.html      # Modular dataset explorer view template
-│   ├── css/
-│   │   └── style.css              # Custom HSL dark theme, glassmorphism, responsive grid
-│   ├── js/
-│   │   └── app.js                 # Frontend state management, API client & canvas charts
-│   └── assets/
-│       └── logo.svg               # Scalable SVG application logo
-├── data/                          # Benchmark Datasets in CSV format
-│   ├── README.md                  # Dataset dictionary and schema documentation
-│   ├── courses.csv                # Courses, credit requirements, lab requirements
-│   ├── rooms.csv                  # Classrooms, labs, seating capacities
-│   ├── faculty.csv                # Faculty names, max load, available workdays
-│   ├── cohorts.csv                # Student batches/sections and student headcount
-│   └── timeslots.csv              # Monday to Friday time periods (09:00 - 15:30)
-├── docs/                          # Architectural & Design Documentation
-│   ├── STEP-1.md                  # Milestone 1 problem formulation, mathematical model & team roles
-│   ├── step1-test-cases.md        # Step 1 test cases and actual validation results
-│   ├── evidence/step1/            # Saved valid/invalid validation outputs
-│   ├── baseline-pseudocode.md     # Greedy baseline pseudocode and complexity analysis
-│   ├── genetic-algorithm.md       # GA chromosome encoding and operator design
-│   └── product-v1-sketch.png      # System architecture and UI flow diagram
-└── results/                       # Experimental Artifacts & Outputs
-    ├── charts/
-    │   └── convergence_comparison.png # Generational convergence plot
-    └── reports/
-        ├── README.md
-        └── benchmark_report_sample.json # Sample execution metrics and benchmark JSON
+├── README.MD                       # Project documentation
+├── Dockerfile                      # Container build
+├── render.yaml                     # Render.com deployment config
+├── pyrightconfig.json              # Pyright static analysis config
+├── .gitignore
+├── config/                         # Project configuration
+│   ├── requirements.txt            # Python dependencies
+│   └── pytest.ini                  # Test runner config
+├── archive/                        # Legacy files
+├── backend/                        # FastAPI Backend
+│   └── app/
+│       ├── main.py                 # App entry point
+│       ├── models/timetable_models.py    # Domain models
+│       ├── schemas/timetable_schemas.py  # API schemas
+│       ├── routes/timetable_routes.py    # All API endpoints
+│       ├── services/
+│       │   ├── fitness.py              # Multi-objective evaluation (M2)
+│       │   ├── genetic_algorithm.py    # Conflict-guided GA (M2)
+│       │   └── baseline_scheduler.py   # Greedy heuristic (M1)
+│       ├── validators/constraint_validator.py  # Constraint checking
+│       ├── database/data_loader.py     # Multi-dataset CSV loader
+│       └── tests/                      # Pytest test suite
+│           ├── test_baseline.py
+│           ├── test_genetic.py
+│           ├── test_constraints.py
+│           ├── test_api.py
+│           └── test_m2_features.py     # M2-specific tests
+├── frontend/                       # Product V2 Web UI
+│   ├── index.html                  # Main dashboard
+│   ├── css/style.css               # Responsive styling
+│   ├── js/app.js                   # Application logic
+│   └── assets/logo.svg
+├── data/                           # CSV Datasets
+│   ├── courses.csv / rooms.csv / faculty.csv / cohorts.csv / timeslots.csv
+│   ├── small/                      # Small dataset (16 courses)
+│   ├── medium/                     # Medium dataset (32 courses)
+│   └── large/                      # Large dataset (60 courses)
+├── experiments/                    # GA Experiment Results
+│   ├── small_dataset_results.csv   # 81 configs × small
+│   ├── medium_dataset_results.csv  # 81 configs × medium
+│   ├── large_dataset_results.csv   # 81 configs × large
+│   └── ga_comparison.csv           # Baseline vs Best GA summary
+├── results/charts/                 # Performance Charts
+│   ├── convergence_comparison.png
+│   ├── ga_parameter_impact.png
+│   ├── dataset_scaling_comparison.png
+│   └── runtime_vs_fitness_tradeoff.png
+├── scripts/                        # Utility Scripts
+│   ├── generate_datasets.py        # Create small/medium/large datasets
+│   └── run_experiments.py          # Full 243-run experiment suite
+├── docs/                           # M1 & M2 Documentation
+│   ├── m2_implementation.md        # Architecture + implementation details
+│   ├── experiment_report.md        # Experiment analysis + findings
+│   ├── final_report.md             # Complete M2 summary
+│   ├── step1-test-cases.md         # Step 1 test cases & validation results
+│   ├── evidence/step1/             # Step 1 validation evidence
+│   ├── baseline-pseudocode.md
+│   ├── genetic-algorithm.md
+│   └── STEP-1.md
+└── evidence/                       # M2 Evidence
+    ├── screenshots/
+    ├── test_results/
+    └── api_tests/
 ```
 
 ---
 
-## 🚀 How to Run the Project
+## 🚀 How to Run
 
 ### 1. Prerequisites
-- Python 3.10+ (Tested on Python 3.13)
-- Modern web browser (Chrome, Edge, Firefox, Safari)
+
+- Python 3.10+ (tested on Python 3.13)
+- Modern web browser (Chrome, Edge, Firefox)
 
 ### 2. Install Dependencies
-Open a terminal in the `university-timetable-optimizer` directory:
+
 ```bash
 pip install -r config/requirements.txt
 ```
 
-### 3. Run the Backend API Server
-Start the FastAPI server with Uvicorn:
+Or using the venv:
 ```bash
-uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+python -m venv .venv
+.\.venv\Scripts\activate   # Windows
+pip install -r config/requirements.txt
 ```
-- API Base URL: `http://127.0.0.1:8000`
-- Interactive OpenAPI Docs: `http://127.0.0.1:8000/docs`
-- Health Check: `http://127.0.0.1:8000/api/health`
 
-### 4. Launch the Frontend
-You have two options:
-1. **Direct Browser Access:** Open `frontend/index.html` directly in your browser. (The JavaScript auto-detects `http://127.0.0.1:8000` for API calls).
-2. **Via FastAPI Server:** Navigate to `http://127.0.0.1:8000/static/index.html` while the backend is running.
+### 3. Start the Backend Server
 
-### 5. Run Automated Tests
-Execute the full Pytest suite:
+```bash
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+- **API Base URL:** `http://127.0.0.1:8000`
+- **OpenAPI Docs:** `http://127.0.0.1:8000/docs`
+- **Health Check:** `http://127.0.0.1:8000/api/health`
+
+### 4. Open the Frontend
+
+Navigate to: `http://127.0.0.1:8000/static/index.html`
+
+### 5. Run Tests
+
 ```bash
 python -m pytest -c config/pytest.ini -v
 ```
 
+### 6. Generate Datasets
+
+```bash
+python -m scripts.generate_datasets
+```
+
+### 7. Run GA Experiments (all 243 configs, ~15–30 min)
+
+```bash
+python -m scripts.run_experiments
+```
+
+### Docker
+
+```bash
+docker build -t university-timetable-optimizer .
+docker run -p 8000:8000 university-timetable-optimizer
+```
+
 ---
 
-## ⚡ API Endpoint Reference
+## ⚡ API Endpoints
+
+### Dataset Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Service health status check |
-| `GET` | `/api/data` | Retrieves parsed courses, rooms, faculty, cohorts, and timeslots |
-| `POST` | `/api/schedule/baseline` | Executes deterministic Greedy Baseline scheduler |
-| `POST` | `/api/schedule/genetic` | Executes Genetic Algorithm with configurable hyperparameters |
-| `POST` | `/api/schedule/compare` | Runs live comparative benchmark between Baseline and GA |
-| `POST` | `/api/validate` | Validates custom assignment lists against all constraints |
-| `GET` | `/api/export/csv` | Exports the latest generated timetable schedule to CSV |
+| `GET` | `/api/health` | Health check |
+| `GET` | `/api/datasets` | List all available datasets |
+| `POST` | `/api/datasets/select` | Switch active dataset |
+| `POST` | `/api/datasets/upload` | Upload custom CSV files |
+| `GET` | `/api/data?dataset=<name>` | Get dataset with validation |
+
+### Schedule Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/schedule/baseline` | Run Greedy Baseline scheduler |
+| `POST` | `/api/schedule/genetic` | Run GA optimizer |
+| `POST` | `/api/schedule/compare` | Compare baseline vs GA |
+| `POST` | `/api/validate` | Validate dataset constraints |
+
+### Export & Analytics
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/export/csv` | Download timetable as CSV |
+| `GET` | `/api/experiments` | Load GA experiment results |
 
 ---
 
-## 🧪 Optimization Algorithms
+## 🧪 Algorithms
 
-### 1. Greedy Baseline (Deterministic Heuristic)
-- Expands course credits into atomic 1-hour sessions.
-- Sorts sessions using **Most Constrained Variable First (MCVF)**:
-  1. Lab courses prioritized over general classrooms.
-  2. Large cohorts prioritized over smaller sections.
-  3. Faculty with fewer available workdays prioritized.
-- Greedily locks the best feasible, clash-free timeslot and room.
-- Complexity: $O(N \log N + N \times K \times M)$ with sub-5ms runtime.
+### Greedy Baseline (M1)
 
-### 2. Genetic Algorithm (Metaheuristic Optimizer)
-- **Chromosome Representation:** Vector of genes $\langle \text{Course}, \text{Room}, \text{Timeslot} \rangle$.
-- **Selection:** Tournament selection ($k = 4$) maintains exploration diversity.
-- **Crossover:** Uniform crossover ($P_c = 0.85$) recombines parent sub-schedules.
-- **Mutation:** Random gene perturbation ($P_m = 0.15$) alters room or timeslot.
-- **Elitism:** Top 2 individuals preserved directly each generation to ensure non-decreasing fitness.
-- Tracks generational best fitness and population average for convergence analysis.
+- Expands courses into atomic 1-hour sessions
+- Sorts by **Most Constrained Variable First (MCVF)**: lab courses → large cohorts → restricted faculty
+- Greedy conflict-free assignment in $O(N \log N + N \times K \times M)$ time
+
+### Multi-Objective Genetic Algorithm (M2)
+
+**Chromosome:** Vector of `(Course, Room, Timeslot)` genes
+
+**Operators:**
+- **Selection:** Tournament selection (`k=4`) for diversity
+- **Crossover:** Uniform crossover with configurable rate
+- **Mutation:** Conflict-guided repair (65%) + standard random (35%) — samples `k=5` candidates and picks lowest-conflict assignment
+- **Elitism:** Top 2 individuals preserved each generation
+
+**Fitness Formula:**
+$$\text{fitness} = \frac{1000}{1 + \text{total\_penalty} / 250}$$
+
+Where `total_penalty = hard_penalty + soft_penalty` and hard weights are 10–30× higher than soft weights.
+
+**Results vs Greedy Baseline:**
+
+| Dataset | Baseline Fitness | Best GA Fitness | Improvement |
+|---|---|---|---|
+| Small | 297.62 | 961.54 | +223.1% |
+| Medium | 161.46 | 854.99 | +429.5% |
+| Large | 84.80 | 412.54 | +386.5% |
+
+**100.0% of Small/Medium runs and 93.8% of Large runs achieved 0 hard violations** (conflict-guided mutation ensures feasibility).
+
+---
+
+## 📊 Experiment Highlights
+
+**Best GA Configurations:**
+- **Small:** `pop=50, gens=200, mut=0.01, cross=0.70` (Fitness `961.54`, `0` hard, `0` soft)
+- **Medium:** `pop=100, gens=200, mut=0.01, cross=0.70` (Fitness `854.99`, `0` hard, `1` soft)
+- **Large:** `pop=100, gens=200, mut=0.01, cross=0.80` (Fitness `412.54`, `0` hard, `31` soft)
+
+**Key Findings:**
+- Low mutation rate (`0.01`) consistently outperforms higher mutation rates across all dataset sizes when paired with conflict-guided repair
+- Higher generations (`200`) and larger populations (`50–100`) are impactful for Medium and Large datasets
+- The smooth fitness formula prevents convergence stagnation across all configurations
 
 ---
 
 ## 📄 License
+<<<<<<< HEAD
 Academic Capstone Project &bull; SC05 Milestone 1
 
 ---
@@ -182,3 +253,7 @@ Academic Capstone Project &bull; SC05 Milestone 1
   ```bash
   python -m pytest -c config/pytest.ini -p no:cacheprovider -q
   ```
+=======
+
+Academic Capstone Project &bull; SC05 Milestone 2
+>>>>>>> e54f670 (M2: Multi-objective GA, Product V2 dashboard, 243 GA experiments, docs and evidence)

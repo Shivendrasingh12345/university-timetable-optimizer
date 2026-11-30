@@ -1,0 +1,10 @@
+dataset,method,population_size,generations,mutation_rate,crossover_rate,fitness_score,hard_violations,soft_violations,soft_penalties,execution_time_ms,room_utilization_pct,feasible_configs_pct
+small,Greedy Baseline,-,-,-,-,297.62,0,34,590.0,7.38,97.77,100.0
+small,Best GA Config,50,200,0.01,0.7,961.54,0,0,10.0,2487.04,93.24,100.0
+small,GA Mean (81 Configs),20/50/100,50/100/200,0.01/0.05/0.10,0.70/0.80/0.90,732.41,0.0,7.32,103.68,1932.92,90.16,100.0
+medium,Greedy Baseline,-,-,-,-,161.46,0,68,1298.4,9.42,96.86,100.0
+medium,Best GA Config,100,200,0.01,0.7,854.99,0,1,42.4,9965.38,92.96,100.0
+medium,GA Mean (81 Configs),20/50/100,50/100/200,0.01/0.05/0.10,0.70/0.80/0.90,397.01,0.0,33.56,469.49,3319.01,89.98,100.0
+large,Greedy Baseline,-,-,-,-,84.8,0,118,2698.0,30.77,97.4,100.0
+large,Best GA Config,100,200,0.01,0.8,412.54,0,31,356.0,17058.36,89.61,93.8
+large,GA Mean (81 Configs),20/50/100,50/100/200,0.01/0.05/0.10,0.70/0.80/0.90,154.47,0.07,103.78,1641.7,5982.64,88.26,93.8

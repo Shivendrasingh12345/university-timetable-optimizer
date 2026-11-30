@@ -1,0 +1,11 @@
+room_id,room_name,capacity,is_lab,building
+R101,Lecture Hall 101,70,false,Science Block
+R102,Lecture Hall 102,65,false,Science Block
+R103,Lecture Hall 103,60,false,Science Block
+R201,Classroom 201,60,false,Engineering Wing
+R202,Classroom 202,55,false,Engineering Wing
+R203,Classroom 203,50,false,Engineering Wing
+R204,Classroom 204,50,false,Engineering Wing
+LAB301,Computing Lab 1,65,true,Technology Tower
+LAB302,Computing Lab 2,60,true,Technology Tower
+LAB303,Electronics & Mech Lab,55,true,Engineering Wing

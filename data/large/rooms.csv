@@ -1,0 +1,19 @@
+room_id,room_name,capacity,is_lab,building
+LH101,Lecture Hall 101,80,false,Main Block
+LH102,Lecture Hall 102,75,false,Main Block
+LH103,Lecture Hall 103,70,false,Main Block
+LH104,Lecture Hall 104,65,false,Main Block
+CR201,Classroom 201,65,false,Academic Wing
+CR202,Classroom 202,60,false,Academic Wing
+CR203,Classroom 203,60,false,Academic Wing
+CR204,Classroom 204,55,false,Academic Wing
+CR205,Classroom 205,55,false,Academic Wing
+CR206,Classroom 206,50,false,Academic Wing
+CR207,Classroom 207,50,false,Academic Wing
+CR208,Classroom 208,50,false,Academic Wing
+LAB301,Computing Lab 1,70,true,Tech Tower
+LAB302,Computing Lab 2,65,true,Tech Tower
+LAB303,AI & ML Lab 3,60,true,Tech Tower
+LAB304,Networks & IT Lab 4,55,true,Tech Tower
+LAB401,Electronics Lab 1,55,true,Engineering Block
+LAB402,Mechanical & Civil Lab,55,true,Engineering Block

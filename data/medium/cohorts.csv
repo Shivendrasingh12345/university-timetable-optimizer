@@ -1,0 +1,9 @@
+cohort_id,cohort_name,size,department
+CSE-1A,Computer Science Year 1 Section A,60,Computer Science
+CSE-1B,Computer Science Year 1 Section B,55,Computer Science
+CSE-2A,Computer Science Year 2 Section A,60,Computer Science
+CSE-2B,Computer Science Year 2 Section B,50,Computer Science
+IT-1A,Information Technology Year 1 A,55,Information Technology
+ECE-1A,Electronics Year 1 Section A,50,Electronics Engineering
+ECE-2A,Electronics Year 2 Section A,45,Electronics Engineering
+ME-1A,Mechanical Year 1 Section A,45,Mechanical Engineering

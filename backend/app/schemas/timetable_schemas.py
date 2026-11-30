@@ -37,12 +37,15 @@ class CourseSchema(BaseModel):
     requires_lab: bool
 
 class DatasetResponse(BaseModel):
+    dataset_name: str = "default"
     cohorts_count: int
     rooms_count: int
     faculty_count: int
     timeslots_count: int
     courses_count: int
     total_required_sessions: int
+    is_valid: bool = True
+    validation_errors: List[str] = Field(default_factory=list)
     cohorts: List[CohortSchema]
     rooms: List[RoomSchema]
     faculty: List[FacultySchema]
@@ -82,6 +85,9 @@ class ScheduleMetricsSchema(BaseModel):
     faculty_conflict_count: int
     room_conflict_count: int
     cohort_conflict_count: int
+    soft_violations_count: int = 0
+    hard_penalty_score: float = 0.0
+    objective_breakdown: Dict[str, float] = Field(default_factory=dict)
 
 class ScheduleResponse(BaseModel):
     success: bool
@@ -93,14 +99,17 @@ class ScheduleResponse(BaseModel):
 
 class BaselineRequest(BaseModel):
     sort_strategy: str = Field(default="degree", description="Sort by 'degree', 'capacity', or 'random'")
+    dataset_name: Optional[str] = Field(default=None, description="Optional dataset key ('default', 'small', 'medium', 'large')")
 
 class GeneticRequest(BaseModel):
     population_size: int = Field(default=50, ge=2, le=500)
     generations: int = Field(default=100, ge=1, le=1000)
-    mutation_rate: float = Field(default=0.15, ge=0.0, le=1.0)
-    crossover_rate: float = Field(default=0.85, ge=0.0, le=1.0)
+    mutation_rate: float = Field(default=0.10, ge=0.0, le=1.0)
+    crossover_rate: float = Field(default=0.80, ge=0.0, le=1.0)
     tournament_size: int = Field(default=4, ge=2, le=20)
     elitism_count: int = Field(default=2, ge=1, le=10)
+    seed: Optional[int] = Field(default=None, description="Optional random seed for reproducibility")
+    dataset_name: Optional[str] = Field(default=None, description="Optional dataset key ('default', 'small', 'medium', 'large')")
 
 class CompareResponse(BaseModel):
     baseline: ScheduleResponse

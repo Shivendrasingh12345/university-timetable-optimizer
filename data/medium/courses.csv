@@ -1,0 +1,33 @@
+course_id,course_name,cohort_id,faculty_id,credits,requires_lab
+CS101,Programming Fundamentals,CSE-1A,F01,3,false
+CS101L,Programming Lab,CSE-1A,F01,2,true
+MA101,Linear Algebra,CSE-1A,F11,3,false
+CS102,Digital Logic,CSE-1A,F04,3,false
+CS101-B,Programming Fundamentals,CSE-1B,F02,3,false
+CS101L-B,Programming Lab,CSE-1B,F02,2,true
+MA101-B,Linear Algebra,CSE-1B,F11,3,false
+CS102-B,Digital Logic,CSE-1B,F04,3,false
+CS201,Data Structures & Algorithms,CSE-2A,F03,3,false
+CS201L,DSA Lab,CSE-2A,F03,2,true
+CS202,Database Systems,CSE-2A,F05,3,false
+CS203,Operating Systems,CSE-2A,F12,3,false
+CS201-B,Data Structures & Algorithms,CSE-2B,F03,3,false
+CS201L-B,DSA Lab,CSE-2B,F01,2,true
+CS202-B,Database Systems,CSE-2B,F05,3,false
+CS203-B,Operating Systems,CSE-2B,F12,3,false
+IT101,Web Engineering,IT-1A,F06,3,false
+IT101L,Web Engineering Lab,IT-1A,F06,2,true
+IT102,Computer Networks,IT-1A,F07,3,false
+IT103,Discrete Structures,IT-1A,F11,3,false
+EC101,Signals & Systems,ECE-1A,F08,3,false
+EC102,Electronic Devices,ECE-1A,F09,3,false
+EC102L,Devices Lab,ECE-1A,F09,2,true
+EC103,Probability & Random Vars,ECE-1A,F07,3,false
+EC201,Digital Signal Processing,ECE-2A,F08,3,false
+EC202,Control Systems,ECE-2A,F09,3,false
+EC202L,DSP Lab,ECE-2A,F08,2,true
+EC203,Microprocessors,ECE-2A,F04,3,false
+ME101,Engineering Mechanics,ME-1A,F10,3,false
+ME102,Thermodynamics,ME-1A,F10,3,false
+ME102L,Thermal Lab,ME-1A,F10,2,true
+ME103,CAD & Manufacturing,ME-1A,F06,3,false

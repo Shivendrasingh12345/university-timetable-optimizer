@@ -1,20 +1,27 @@
 {
-  "milestone": "SC05 M1 Capstone",
+  "milestone": "SC05 M2 Capstone",
+  "dataset": "small",
   "baseline": {
     "algorithm": "Greedy Baseline Heuristic",
-    "fitness": 935.0,
+    "fitness": 297.62,
     "hard_violations": 0,
-    "soft_penalties": 130.0,
-    "execution_time_ms": 2.93,
+    "soft_violations": 34,
+    "soft_penalties": 590.0,
+    "execution_time_ms": 7.38,
     "utilization_pct": 97.77
   },
   "genetic_algorithm": {
-    "algorithm": "Genetic Algorithm Optimizer",
-    "fitness": 0.0,
-    "hard_violations": 30,
-    "soft_penalties": 3885.0,
-    "execution_time_ms": 381.91,
-    "utilization_pct": 88.64,
-    "generations_evaluated": 26
+    "algorithm": "Multi-Objective Genetic Algorithm",
+    "population_size": 50,
+    "generations": 200,
+    "mutation_rate": 0.01,
+    "crossover_rate": 0.7,
+    "seed": 42,
+    "fitness": 961.54,
+    "hard_violations": 0,
+    "soft_violations": 0,
+    "soft_penalties": 10.0,
+    "execution_time_ms": 2487.04,
+    "utilization_pct": 93.24
   }
 }

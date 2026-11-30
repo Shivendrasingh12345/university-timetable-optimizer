@@ -1,0 +1,23 @@
+faculty_id,name,department,max_hours_per_week,available_days
+F01,Dr. Alan Turing,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F02,Prof. Ada Lovelace,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F03,Dr. Grace Hopper,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F04,Prof. John von Neumann,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F05,Dr. Donald Knuth,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F06,Dr. Edsger Dijkstra,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F07,Prof. Geoffrey Hinton,Artificial Intelligence,16,Mon;Tue;Wed;Thu;Fri
+F08,Dr. Yann LeCun,Artificial Intelligence,16,Mon;Tue;Wed;Thu;Fri
+F09,Prof. Tim Berners-Lee,Information Technology,16,Mon;Tue;Wed;Thu;Fri
+F10,Dr. Barbara Liskov,Information Technology,16,Mon;Tue;Wed;Thu;Fri
+F11,Dr. Claude Shannon,Electronics Engineering,16,Mon;Tue;Wed;Thu;Fri
+F12,Prof. Nikola Tesla,Electronics Engineering,16,Mon;Tue;Wed;Thu;Fri
+F13,Dr. Gordon Moore,Electronics Engineering,16,Mon;Tue;Wed;Thu;Fri
+F14,Dr. James Watt,Mechanical Engineering,16,Mon;Tue;Wed;Thu;Fri
+F15,Prof. Osborne Reynolds,Mechanical Engineering,16,Mon;Tue;Wed;Thu;Fri
+F16,Dr. Karl Terzaghi,Civil Engineering,16,Mon;Tue;Wed;Thu;Fri
+F17,Prof. Emmy Noether,Mathematics,16,Mon;Tue;Wed;Thu;Fri
+F18,Dr. Leonhard Euler,Mathematics,16,Mon;Tue;Wed;Thu;Fri
+F19,Prof. Leslie Lamport,Computer Science,16,Mon;Tue;Wed;Thu;Fri
+F20,Dr. Andrew Ng,Artificial Intelligence,16,Mon;Tue;Wed;Thu;Fri
+F21,Prof. Vint Cerf,Information Technology,16,Mon;Tue;Wed;Thu;Fri
+F22,Dr. Richard Feynman,Physics,16,Mon;Tue;Wed;Thu;Fri
