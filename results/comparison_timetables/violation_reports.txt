@@ -1,0 +1,16 @@
+Step 4 Fair Comparison — Common Constraint Validator Report
+===========================================================
+
+[FEASIBLE] Greedy Timetable (small)
+  Hard Violations: 0 | Unplaced: 0 | Soft Violations: 34 | Soft Penalty: 590.0 | Fitness: 297.62
+    - SOFT / COHORT_GAP_HOURS: 1
+    - SOFT / COURSE_CRAMMED: 16
+    - SOFT / FACULTY_DAILY_OVERLOAD: 6
+
+[FEASIBLE] Best Overall GA Timetable (small, seed=2032)
+  Hard Violations: 0 | Unplaced: 0 | Soft Violations: 1 | Soft Penalty: 22.0 | Fitness: 919.12
+    - SOFT / ROOM_OVERSIZED: 1
+
+[FEASIBLE] Best Feasible GA Timetable (small, seed=2032)
+  Hard Violations: 0 | Unplaced: 0 | Soft Violations: 1 | Soft Penalty: 22.0 | Fitness: 919.12
+    - SOFT / ROOM_OVERSIZED: 1

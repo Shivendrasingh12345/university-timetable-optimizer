@@ -1,0 +1,46 @@
+Course ID,Course Name,Faculty,Cohort,Room,Day,Time Slot
+EC202,Analog Circuits,Dr. Claude Shannon (F03),ECE-A,R201,Fri,09:00-10:00
+CS203,Operating Systems,Prof. Grace Hopper (F04),CSE-A,R201,Fri,10:00-11:00
+EC201,Signals & Systems,Dr. Claude Shannon (F03),ECE-A,R202,Fri,10:00-11:00
+CS204,Discrete Mathematics,Prof. John von Neumann (F06),CSE-A,R102,Fri,11:15-12:15
+ME203,Manufacturing Processes,Dr. James Watt (F05),ME-A,R202,Fri,11:15-12:15
+CS201L,DSA Practical Lab,Dr. Alan Turing (F01),CSE-A,LAB301,Fri,13:30-14:30
+CS205-B,Computer Architecture,Prof. John von Neumann (F06),CSE-B,R201,Fri,13:30-14:30
+CS201-B,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-B,R102,Fri,14:30-15:30
+CS202-B,Database Management Systems,Prof. Ada Lovelace (F02),CSE-B,R201,Mon,09:00-10:00
+ME202,Fluid Mechanics,Dr. James Watt (F05),ME-A,R202,Mon,09:00-10:00
+CS201-B,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-B,R101,Mon,10:00-11:00
+ME201,Thermodynamics,Dr. James Watt (F05),ME-A,R202,Mon,10:00-11:00
+CS201L-B,DSA Practical Lab,Dr. Alan Turing (F01),CSE-B,LAB301,Mon,11:15-12:15
+EC202,Analog Circuits,Dr. Claude Shannon (F03),ECE-A,R202,Mon,11:15-12:15
+CS201,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-A,R102,Mon,13:30-14:30
+CS205-B,Computer Architecture,Prof. John von Neumann (F06),CSE-B,R201,Mon,13:30-14:30
+CS204,Discrete Mathematics,Prof. John von Neumann (F06),CSE-A,R102,Mon,14:30-15:30
+CS201,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-A,R102,Thu,11:15-12:15
+CS203-B,Operating Systems,Prof. Grace Hopper (F04),CSE-B,R201,Thu,11:15-12:15
+EC202L,Circuit Simulation Lab,Dr. Claude Shannon (F03),ECE-A,LAB302,Thu,11:15-12:15
+ME202,Fluid Mechanics,Dr. James Watt (F05),ME-A,R202,Thu,11:15-12:15
+CS203,Operating Systems,Prof. Grace Hopper (F04),CSE-A,R201,Thu,13:30-14:30
+CS202-B,Database Management Systems,Prof. Ada Lovelace (F02),CSE-B,R102,Thu,13:30-14:30
+EC202,Analog Circuits,Dr. Claude Shannon (F03),ECE-A,R202,Thu,13:30-14:30
+CS202,Database Management Systems,Prof. Ada Lovelace (F02),CSE-A,R102,Thu,14:30-15:30
+EC201,Signals & Systems,Dr. Claude Shannon (F03),ECE-A,R202,Tue,09:00-10:00
+CS203-B,Operating Systems,Prof. Grace Hopper (F04),CSE-B,R201,Tue,10:00-11:00
+EC202L,Circuit Simulation Lab,Dr. Claude Shannon (F03),ECE-A,LAB302,Tue,10:00-11:00
+CS202-B,Database Management Systems,Prof. Ada Lovelace (F02),CSE-B,R201,Tue,11:15-12:15
+ME201,Thermodynamics,Dr. James Watt (F05),ME-A,R202,Tue,11:15-12:15
+CS202,Database Management Systems,Prof. Ada Lovelace (F02),CSE-A,R102,Tue,13:30-14:30
+CS201-B,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-B,R201,Tue,13:30-14:30
+ME203,Manufacturing Processes,Dr. James Watt (F05),ME-A,R101,Tue,13:30-14:30
+CS201,Data Structures & Algorithms,Dr. Alan Turing (F01),CSE-A,R201,Tue,14:30-15:30
+ME202,Fluid Mechanics,Dr. James Watt (F05),ME-A,R202,Tue,14:30-15:30
+CS202,Database Management Systems,Prof. Ada Lovelace (F02),CSE-A,R102,Wed,09:00-10:00
+ME201,Thermodynamics,Dr. James Watt (F05),ME-A,R202,Wed,09:00-10:00
+CS203,Operating Systems,Prof. Grace Hopper (F04),CSE-A,R101,Wed,10:00-11:00
+ME203,Manufacturing Processes,Dr. James Watt (F05),ME-A,R202,Wed,10:00-11:00
+CS201L,DSA Practical Lab,Dr. Alan Turing (F01),CSE-A,LAB301,Wed,11:15-12:15
+CS203-B,Operating Systems,Prof. Grace Hopper (F04),CSE-B,R201,Wed,11:15-12:15
+CS204,Discrete Mathematics,Prof. John von Neumann (F06),CSE-A,R201,Wed,13:30-14:30
+CS201L-B,DSA Practical Lab,Dr. Alan Turing (F01),CSE-B,LAB302,Wed,13:30-14:30
+EC201,Signals & Systems,Dr. Claude Shannon (F03),ECE-A,R202,Wed,13:30-14:30
+CS205-B,Computer Architecture,Prof. John von Neumann (F06),CSE-B,R102,Wed,14:30-15:30

@@ -1,0 +1,7 @@
+scenario_id,algorithm,total_runs,feasible_runs,infeasible_runs,avg_hard_violations,avg_unplaced_sessions,avg_soft_penalty,avg_execution_time_ms,best_fitness,worst_fitness
+small,Greedy Baseline (Deterministic),1,1,0,0.0,0.0,590.0,4.47,297.62,297.62
+small,Multi-Objective GA (10 Seeds),10,10,0,0.0,0.0,31.4,1985.31,919.12,850.34
+medium,Greedy Baseline (Deterministic),1,1,0,0.0,0.0,1298.4,33.64,161.46,161.46
+medium,Multi-Objective GA (10 Seeds),10,10,0,0.0,0.0,135.48,3321.26,718.39,545.38
+large,Greedy Baseline (Deterministic),1,1,0,0.0,0.0,2698.0,33.98,84.8,84.8
+large,Multi-Objective GA (10 Seeds),10,10,0,0.0,0.0,789.2,5576.34,273.52,223.21
