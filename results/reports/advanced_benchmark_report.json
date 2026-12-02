@@ -1,0 +1,406 @@
+{
+  "config": {
+    "dataset_name": "small",
+    "population_size": 40,
+    "generations": 80,
+    "mutation_rate": 0.05,
+    "crossover_rate": 0.8,
+    "elitism_count": 2,
+    "tournament_size": 4,
+    "selection_strategy": "tournament",
+    "enable_repair": true,
+    "num_runs": 5,
+    "base_seed": 42,
+    "seeds": null
+  },
+  "greedy": {
+    "algorithm": "Greedy Baseline Heuristic",
+    "execution_time_ms": 3.94,
+    "fitness_score": 644.68,
+    "hard_violations": 0,
+    "soft_penalties": 614.0,
+    "scheduled_sessions": 45,
+    "unscheduled_sessions": 0,
+    "room_utilization_pct": 97.77,
+    "faculty_workload_balance_penalty": 240.0,
+    "feasible": true
+  },
+  "runs": [
+    {
+      "algorithm": "Genetic Algorithm Optimizer",
+      "execution_time_ms": 2188.6,
+      "fitness_score": 856.13,
+      "hard_violations": 0,
+      "soft_penalties": 101.0,
+      "scheduled_sessions": 45,
+      "unscheduled_sessions": 0,
+      "room_utilization_pct": 91.83,
+      "faculty_workload_balance_penalty": 0.0,
+      "feasible": true,
+      "run": 1,
+      "seed": 42,
+      "repair_stats": {
+        "attempts": 2888,
+        "repairs_applied": 1663,
+        "missing_sessions_restored": 0,
+        "initial_hard_violations": 0,
+        "final_hard_violations": 0,
+        "fully_repaired": true,
+        "remaining_violation_codes": []
+      }
+    },
+    {
+      "algorithm": "Genetic Algorithm Optimizer",
+      "execution_time_ms": 2287.97,
+      "fitness_score": 949.64,
+      "hard_violations": 0,
+      "soft_penalties": 28.0,
+      "scheduled_sessions": 45,
+      "unscheduled_sessions": 0,
+      "room_utilization_pct": 92.53,
+      "faculty_workload_balance_penalty": 0.0,
+      "feasible": true,
+      "run": 2,
+      "seed": 43,
+      "repair_stats": {
+        "attempts": 2495,
+        "repairs_applied": 1420,
+        "missing_sessions_restored": 0,
+        "initial_hard_violations": 0,
+        "final_hard_violations": 0,
+        "fully_repaired": true,
+        "remaining_violation_codes": []
+      }
+    },
+    {
+      "algorithm": "Genetic Algorithm Optimizer",
+      "execution_time_ms": 2130.31,
+      "fitness_score": 911.18,
+      "hard_violations": 0,
+      "soft_penalties": 54.0,
+      "scheduled_sessions": 45,
+      "unscheduled_sessions": 0,
+      "room_utilization_pct": 93.06,
+      "faculty_workload_balance_penalty": 0.0,
+      "feasible": true,
+      "run": 3,
+      "seed": 44,
+      "repair_stats": {
+        "attempts": 2516,
+        "repairs_applied": 1459,
+        "missing_sessions_restored": 0,
+        "initial_hard_violations": 0,
+        "final_hard_violations": 0,
+        "fully_repaired": true,
+        "remaining_violation_codes": []
+      }
+    },
+    {
+      "algorithm": "Genetic Algorithm Optimizer",
+      "execution_time_ms": 2019.02,
+      "fitness_score": 890.62,
+      "hard_violations": 0,
+      "soft_penalties": 70.0,
+      "scheduled_sessions": 45,
+      "unscheduled_sessions": 0,
+      "room_utilization_pct": 90.96,
+      "faculty_workload_balance_penalty": 0.0,
+      "feasible": true,
+      "run": 4,
+      "seed": 45,
+      "repair_stats": {
+        "attempts": 3065,
+        "repairs_applied": 1874,
+        "missing_sessions_restored": 0,
+        "initial_hard_violations": 0,
+        "final_hard_violations": 0,
+        "fully_repaired": true,
+        "remaining_violation_codes": []
+      }
+    },
+    {
+      "algorithm": "Genetic Algorithm Optimizer",
+      "execution_time_ms": 1673.65,
+      "fitness_score": 913.91,
+      "hard_violations": 0,
+      "soft_penalties": 52.0,
+      "scheduled_sessions": 45,
+      "unscheduled_sessions": 0,
+      "room_utilization_pct": 92.18,
+      "faculty_workload_balance_penalty": 0.0,
+      "feasible": true,
+      "run": 5,
+      "seed": 46,
+      "repair_stats": {
+        "attempts": 3058,
+        "repairs_applied": 1733,
+        "missing_sessions_restored": 0,
+        "initial_hard_violations": 0,
+        "final_hard_violations": 0,
+        "fully_repaired": true,
+        "remaining_violation_codes": []
+      }
+    }
+  ],
+  "summary": {
+    "dataset_name": "small",
+    "num_runs": 5,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "selection_strategy": "tournament",
+    "mean_fitness": 904.3,
+    "best_fitness": 949.64,
+    "worst_fitness": 856.13,
+    "std_fitness": 34.29,
+    "avg_execution_time_ms": 2059.91,
+    "avg_hard_violations": 0,
+    "avg_soft_penalties": 61.0,
+    "feasibility_rate_pct": 100.0,
+    "best_run_seed": 43,
+    "greedy_fitness": 644.68,
+    "greedy_hard_violations": 0,
+    "greedy_soft_penalties": 614.0,
+    "greedy_execution_time_ms": 3.94,
+    "fitness_gain_over_greedy": 259.62
+  },
+  "best_repair_stats": {
+    "attempts": 2495,
+    "repairs_applied": 1420,
+    "missing_sessions_restored": 0,
+    "initial_hard_violations": 0,
+    "final_hard_violations": 0,
+    "fully_repaired": true,
+    "remaining_violation_codes": []
+  },
+  "best_convergence_history": [
+    {
+      "generation": 1,
+      "best_fitness": 733.64,
+      "avg_fitness": 308.92,
+      "hard_violations": 0,
+      "soft_violations": 20,
+      "soft_penalties": 285.0
+    },
+    {
+      "generation": 4,
+      "best_fitness": 741.31,
+      "avg_fitness": 513.57,
+      "hard_violations": 0,
+      "soft_violations": 20,
+      "soft_penalties": 268.0
+    },
+    {
+      "generation": 7,
+      "best_fitness": 759.34,
+      "avg_fitness": 448.6,
+      "hard_violations": 0,
+      "soft_violations": 19,
+      "soft_penalties": 232.0
+    },
+    {
+      "generation": 10,
+      "best_fitness": 769.4,
+      "avg_fitness": 544.38,
+      "hard_violations": 0,
+      "soft_violations": 14,
+      "soft_penalties": 214.0
+    },
+    {
+      "generation": 13,
+      "best_fitness": 804.88,
+      "avg_fitness": 521.56,
+      "hard_violations": 0,
+      "soft_violations": 12,
+      "soft_penalties": 160.0
+    },
+    {
+      "generation": 16,
+      "best_fitness": 817.26,
+      "avg_fitness": 529.74,
+      "hard_violations": 0,
+      "soft_violations": 11,
+      "soft_penalties": 144.0
+    },
+    {
+      "generation": 19,
+      "best_fitness": 817.26,
+      "avg_fitness": 438.99,
+      "hard_violations": 0,
+      "soft_violations": 11,
+      "soft_penalties": 144.0
+    },
+    {
+      "generation": 22,
+      "best_fitness": 824.68,
+      "avg_fitness": 576.13,
+      "hard_violations": 0,
+      "soft_violations": 10,
+      "soft_penalties": 135.0
+    },
+    {
+      "generation": 25,
+      "best_fitness": 847.22,
+      "avg_fitness": 593.75,
+      "hard_violations": 0,
+      "soft_violations": 8,
+      "soft_penalties": 110.0
+    },
+    {
+      "generation": 28,
+      "best_fitness": 862.32,
+      "avg_fitness": 623.55,
+      "hard_violations": 0,
+      "soft_violations": 7,
+      "soft_penalties": 95.0
+    },
+    {
+      "generation": 31,
+      "best_fitness": 862.32,
+      "avg_fitness": 526.31,
+      "hard_violations": 0,
+      "soft_violations": 7,
+      "soft_penalties": 95.0
+    },
+    {
+      "generation": 34,
+      "best_fitness": 882.26,
+      "avg_fitness": 590.18,
+      "hard_violations": 0,
+      "soft_violations": 5,
+      "soft_penalties": 77.0
+    },
+    {
+      "generation": 37,
+      "best_fitness": 901.93,
+      "avg_fitness": 593.2,
+      "hard_violations": 0,
+      "soft_violations": 4,
+      "soft_penalties": 61.0
+    },
+    {
+      "generation": 40,
+      "best_fitness": 901.93,
+      "avg_fitness": 520.62,
+      "hard_violations": 0,
+      "soft_violations": 4,
+      "soft_penalties": 61.0
+    },
+    {
+      "generation": 43,
+      "best_fitness": 904.53,
+      "avg_fitness": 577.98,
+      "hard_violations": 0,
+      "soft_violations": 4,
+      "soft_penalties": 59.0
+    },
+    {
+      "generation": 46,
+      "best_fitness": 907.17,
+      "avg_fitness": 567.05,
+      "hard_violations": 0,
+      "soft_violations": 4,
+      "soft_penalties": 57.0
+    },
+    {
+      "generation": 49,
+      "best_fitness": 920.88,
+      "avg_fitness": 613.18,
+      "hard_violations": 0,
+      "soft_violations": 3,
+      "soft_penalties": 47.0
+    },
+    {
+      "generation": 52,
+      "best_fitness": 920.88,
+      "avg_fitness": 623.21,
+      "hard_violations": 0,
+      "soft_violations": 3,
+      "soft_penalties": 47.0
+    },
+    {
+      "generation": 55,
+      "best_fitness": 920.88,
+      "avg_fitness": 621.01,
+      "hard_violations": 0,
+      "soft_violations": 3,
+      "soft_penalties": 47.0
+    },
+    {
+      "generation": 58,
+      "best_fitness": 920.88,
+      "avg_fitness": 634.03,
+      "hard_violations": 0,
+      "soft_violations": 3,
+      "soft_penalties": 47.0
+    },
+    {
+      "generation": 61,
+      "best_fitness": 943.26,
+      "avg_fitness": 665.24,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 32.0
+    },
+    {
+      "generation": 64,
+      "best_fitness": 943.26,
+      "avg_fitness": 434.95,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 32.0
+    },
+    {
+      "generation": 67,
+      "best_fitness": 943.26,
+      "avg_fitness": 624.0,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 32.0
+    },
+    {
+      "generation": 70,
+      "best_fitness": 943.26,
+      "avg_fitness": 661.19,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 32.0
+    },
+    {
+      "generation": 73,
+      "best_fitness": 949.64,
+      "avg_fitness": 726.19,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 28.0
+    },
+    {
+      "generation": 76,
+      "best_fitness": 949.64,
+      "avg_fitness": 566.44,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 28.0
+    },
+    {
+      "generation": 79,
+      "best_fitness": 949.64,
+      "avg_fitness": 584.16,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 28.0
+    },
+    {
+      "generation": 80,
+      "best_fitness": 949.64,
+      "avg_fitness": 653.72,
+      "hard_violations": 0,
+      "soft_violations": 1,
+      "soft_penalties": 28.0
+    }
+  ]
+}

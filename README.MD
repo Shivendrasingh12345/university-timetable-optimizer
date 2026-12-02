@@ -168,16 +168,53 @@ docker run -p 8000:8000 university-timetable-optimizer
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/schedule/baseline` | Run Greedy Baseline scheduler |
-| `POST` | `/api/schedule/genetic` | Run GA optimizer |
-| `POST` | `/api/schedule/compare` | Compare baseline vs GA |
+| `POST` | `/api/schedule/genetic` | Run GA optimizer (supports `selection_strategy`: `tournament`/`roulette`, `enable_repair`, and returns `repair_stats`) |
+| `POST` | `/api/schedule/compare` | Compare baseline vs GA side-by-side |
+| `POST` | `/api/schedule/experiments` | Run seed-controlled repeated GA experiments (mean/best/worst/std fitness, feasibility rate) |
+| `GET` | `/api/schedule/results` | Retrieve latest optimization metrics, repair stats, and convergence history |
+| `GET` | `/api/schedule/violations` | Retrieve latest constraint violations split by HARD and SOFT |
 | `POST` | `/api/validate` | Validate dataset constraints |
+
+> See [docs/optimization_engine.md](docs/optimization_engine.md) for the full technical specification of the feasibility-first fitness formula, multi-operator GA, constraint repair engine, and repeated experiment results.
 
 ### Export & Analytics
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/export/csv` | Download timetable as CSV |
+| `GET` | `/api/dashboard/stats` | Live dashboard overview metrics (courses, faculty, rooms, scheduled/unscheduled classes, conflicts, room utilization, faculty workload) |
+| `GET` | `/api/timetable` | Retrieve enriched timetable with optional `faculty_id`, `room_id`, `course_id`, `cohort_id`, and `day` filters |
+| `GET` | `/api/export/csv` | Download currently filtered (or full) timetable as structured CSV |
+| `GET` | `/api/export/pdf` | Download currently filtered (or full) timetable as a printable landscape PDF |
 | `GET` | `/api/experiments` | Load GA experiment results |
+
+---
+
+## 🖥️ Interactive Timetable Dashboard
+
+The frontend (`frontend/index.html`, `frontend/css/style.css`, `frontend/js/app.js`) provides a responsive university scheduling dashboard branded for **Galgotias University**:
+
+- **Sidebar & Top Navigation Bar:** Quick switching between *Dashboard Overview*, *Weekly Timetable*, *Optimization Results*, and *Dataset & Validation*, with mobile drawer support.
+- **Live Dashboard Overview (8 KPIs):** Displays actual backend metrics for Total Courses, Total Faculty Members, Total Classrooms, Total Scheduled Classes, Unscheduled Classes, Scheduling Conflicts, Room Utilization %, and Faculty Workload %.
+- **Interactive Weekly Timetable (Monday–Saturday):** Color-coded by course category with a clear legend and proper empty-slot handling.
+- **4 Viewing Modes:** Overall University Timetable, Faculty-wise Timetable, Classroom-wise Timetable, and Student Cohort-wise Timetable.
+- **5 Dynamic Filters + Clear Filters:** Filter dynamically by Faculty, Classroom, Course, Student Cohort, and Day (Monday–Saturday) without reloading the page.
+- **Read-Only Class Details Modal:** Click any scheduled class card to inspect course details, faculty information, classroom capacity/building, student cohort, scheduled day/time, and relevant constraints.
+- **Filtered Exports:** Export the currently filtered timetable to **PDF** (`GET /api/export/pdf`, generated via existing `matplotlib` with title, active filter summary, and generation date) or **CSV** (`GET /api/export/csv`).
+
+### Screenshots
+
+Dashboard screenshots can be captured from `http://127.0.0.1:8000/static/index.html` and stored in `evidence/screenshots/`:
+- `dashboard_overview.png` — 8 KPI cards and active schedule summary
+- `weekly_timetable.png` — Monday–Saturday color-coded grid, 4 view modes, and 5 filters
+- `class_details_modal.png` — Read-only session details and constraint breakdown
+- `optimization_results.png` — Greedy vs Genetic Algorithm comparison and convergence charts
+
+### Dashboard Testing
+
+Run the dashboard and API test suite:
+```bash
+python -m pytest backend/tests/test_dashboard_api.py backend/tests/test_api.py -v
+```
 
 ---
 
