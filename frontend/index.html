@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=5">
-  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=5">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=7">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -963,6 +963,52 @@
     </div>
   </div>
 
+  <!-- ============================================================
+       FLOATING AI TIMETABLE ASSISTANT
+       ============================================================ -->
+  <button id="assistantFabBtn" class="assistant-fab" aria-label="Open AI Timetable Assistant" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+    </svg>
+    <span>AI Assistant</span>
+  </button>
+
+  <section id="assistantWindow" class="assistant-window hidden" role="dialog" aria-label="AI Timetable Assistant">
+    <header class="assistant-header">
+      <div class="assistant-header-info">
+        <span class="assistant-title">Timetable AI Assistant</span>
+        <span class="assistant-subtitle">Live dataset &amp; constraint-aware advisor</span>
+      </div>
+      <div class="assistant-header-actions">
+        <button id="clearAssistantBtn" class="assistant-icon-btn" title="Clear conversation">Clear</button>
+        <button id="closeAssistantBtn" class="assistant-icon-btn" aria-label="Close assistant">&times;</button>
+      </div>
+    </header>
+
+    <div id="assistantMessages" class="assistant-messages" aria-live="polite"></div>
+
+    <div id="assistantTyping" class="assistant-typing hidden" aria-hidden="true">
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span>Analyzing timetable...</span>
+    </div>
+
+    <div id="assistantSuggestions" class="assistant-suggestions"></div>
+
+    <form id="assistantForm" class="assistant-input-bar">
+      <input
+        type="text"
+        id="assistantInput"
+        class="assistant-input"
+        placeholder="Ask about schedules, free rooms, conflicts..."
+        autocomplete="off"
+        required
+      >
+      <button type="submit" id="assistantSendBtn" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </section>
+
   <!-- Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
     <div class="loading-box">
@@ -971,6 +1017,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=5"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

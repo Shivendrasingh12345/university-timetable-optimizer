@@ -29,6 +29,12 @@ from ..schemas.timetable_schemas import (
     TimetableEntryDetailSchema,
     TimetableFilterResponse,
 )
+from ..services.ai_assistant import (
+    answer_timetable_query,
+    clear_session,
+    get_or_create_session,
+    validate_timetable_change,
+)
 from ..services.analytics import (
     compute_timetable_analytics,
     export_analytics_csv,
@@ -75,6 +81,21 @@ DAY_FULL_NAMES = {
 
 class SelectDatasetRequest(BaseModel):
     dataset_name: str
+
+
+class AssistantChatRequest(BaseModel):
+    message: str
+    dataset_name: Optional[str] = None
+    session_id: str = "default_session"
+    user_role: str = "admin"
+    user_faculty_id: Optional[str] = None
+
+
+class AssistantConfirmRequest(BaseModel):
+    session_id: str = "default_session"
+    proposal_id: str
+    action: str = "confirm"  # "confirm" | "cancel"
+    user_role: str = "admin"
 
 
 class UploadDatasetJsonRequest(BaseModel):
@@ -747,6 +768,81 @@ def export_analytics_pdf_endpoint(
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename=galgotias_analytics_report_{data['dataset_name']}.pdf"},
     )
+
+
+@router.post("/assistant/chat")
+def assistant_chat_endpoint(request: AssistantChatRequest):
+    """Conversational AI Timetable Assistant grounded in real dataset, schedule, validator, and analytics."""
+    name, ds, assignments = _ensure_active_schedule(request.dataset_name)
+    return answer_timetable_query(
+        message=request.message,
+        dataset_name=name,
+        dataset=ds,
+        assignments=assignments,
+        metrics=latest_schedule.get("metrics"),
+        violations=latest_schedule.get("violations") or [],
+        algorithm=latest_schedule.get("algorithm"),
+        convergence_history=latest_schedule.get("convergence_history") or [],
+        session_id=request.session_id,
+        user_role=request.user_role,
+        user_faculty_id=request.user_faculty_id,
+    )
+
+
+@router.post("/assistant/confirm")
+def assistant_confirm_endpoint(request: AssistantConfirmRequest):
+    """Revalidate and apply (or cancel) a pending timetable change proposed by the AI assistant."""
+    if request.user_role == "student":
+        raise HTTPException(status_code=403, detail="Students are not authorized to modify timetables.")
+
+    ctx = get_or_create_session(request.session_id, user_role=request.user_role)
+    proposal = ctx.pending_proposals.pop(request.proposal_id, None)
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Pending rescheduling proposal not found or already handled.")
+
+    if request.action.lower() != "confirm":
+        return {"success": True, "modified": False, "message": "Rescheduling cancelled. Timetable remains unchanged."}
+
+    name, ds, assignments = _ensure_active_schedule()
+    validation = validate_timetable_change(
+        dataset=ds,
+        assignments=assignments,
+        assignment_id=proposal["assignment_id"],
+        target_room_id=proposal["target_room_id"],
+        target_timeslot_id=proposal["target_timeslot_id"],
+    )
+    if not validation["valid"]:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Proposed change failed constraint revalidation and was not applied.",
+                "hard_violations": validation["hard_violations"],
+                "violations": validation.get("violations", []),
+            },
+        )
+
+    latest_schedule["assignments"] = validation["updated_assignments"]
+    latest_schedule["metrics"] = ScheduleMetricsSchema(**vars(validation["updated_metrics"]))
+    latest_schedule["violations"] = [ConstraintViolationSchema(**vars(v)) for v in validation["all_violations"]]
+
+    return {
+        "success": True,
+        "modified": True,
+        "message": (
+            f"Confirmed! Moved {proposal['course_id']} ({proposal['course_name']}) to "
+            f"{proposal['target_day']} {proposal['target_time']} in {proposal['target_room_name']}. "
+            f"Revalidated with 0 hard conflicts (Fitness: {validation['fitness_after']})."
+        ),
+        "fitness_after": validation["fitness_after"],
+        "hard_violations": validation["hard_violations"],
+    }
+
+
+@router.post("/assistant/reset")
+def assistant_reset_endpoint(session_id: str = Query(default="default_session")):
+    """Clear conversation memory for the specified user session."""
+    clear_session(session_id)
+    return {"success": True, "session_id": session_id}
 
 
 @router.get("/dashboard/stats", response_model=DashboardStatsSchema)

@@ -258,6 +258,9 @@ function initUI() {
     STATE.analyticsFilters.unschedSearch = e.target.value.trim().toLowerCase();
     renderUnscheduledAnalyticsSection();
   });
+
+  // AI Timetable Assistant Chatbot
+  initAssistantChat();
   document.getElementById("toggleGaSettingsBtn")?.addEventListener("click", () => {
     document.getElementById("gaSettingsPanel")?.classList.toggle("hidden");
   });
@@ -2259,5 +2262,244 @@ function renderUnscheduledAnalyticsSection() {
   if (!used) {
     const c = document.getElementById("unscheduledChart");
     if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, `Scheduled: ${ua.total_scheduled_sessions} | Unscheduled: ${ua.total_unscheduled_sessions}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AI-Powered Timetable Assistant Chatbot Controller
+// ---------------------------------------------------------------------------
+
+const ASSISTANT_HISTORY = [];
+const ASSISTANT_SESSION_ID = (() => {
+  try {
+    let sid = sessionStorage.getItem("unioptima_assistant_sid");
+    if (!sid) {
+      sid = `sess_${Math.random().toString(36).slice(2, 10)}`;
+      sessionStorage.setItem("unioptima_assistant_sid", sid);
+    }
+    return sid;
+  } catch {
+    return "default_session";
+  }
+})();
+
+function initAssistantChat() {
+  const fab = document.getElementById("assistantFabBtn");
+  const win = document.getElementById("assistantWindow");
+  const closeBtn = document.getElementById("closeAssistantBtn");
+  const clearBtn = document.getElementById("clearAssistantBtn");
+  const form = document.getElementById("assistantForm");
+  const input = document.getElementById("assistantInput");
+
+  if (!fab || !win) return;
+
+  const toggleChat = (open) => {
+    const willOpen = typeof open === "boolean" ? open : win.classList.contains("hidden");
+    win.classList.toggle("hidden", !willOpen);
+    fab.setAttribute("aria-expanded", String(willOpen));
+    if (willOpen) {
+      if (ASSISTANT_HISTORY.length === 0) resetAssistantConversation();
+      input?.focus();
+    }
+  };
+
+  fab.addEventListener("click", () => toggleChat());
+  closeBtn?.addEventListener("click", () => toggleChat(false));
+  clearBtn?.addEventListener("click", async () => {
+    try {
+      await fetch(`${API_BASE}/api/assistant/reset?session_id=${encodeURIComponent(ASSISTANT_SESSION_ID)}`, {
+        method: "POST"
+      });
+    } catch {
+      // ignore network error on reset
+    }
+    resetAssistantConversation();
+  });
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input?.value.trim();
+    if (!text) return;
+    input.value = "";
+    await sendAssistantMessage(text);
+  });
+}
+
+function resetAssistantConversation() {
+  ASSISTANT_HISTORY.length = 0;
+  const box = document.getElementById("assistantMessages");
+  if (box) box.innerHTML = "";
+
+  appendChatMessage(
+    "assistant",
+    "Hello! I am the **Galgotias University Timetable AI Assistant**.\nAsk in English, Hindi, or Hinglish about schedules, free classrooms, conflicts, workload, or rescheduling.",
+    "Now"
+  );
+  renderAssistantSuggestions([
+    "Show scheduling summary",
+    "Are there any scheduling conflicts?",
+    "Monday 10:00 ko kaun sa room khali hai?",
+    "Suggest a free slot to reschedule CS201"
+  ]);
+}
+
+function formatAssistantText(text) {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>");
+}
+
+function appendChatMessage(role, text, timestamp = "", extras = null) {
+  const box = document.getElementById("assistantMessages");
+  if (!box) return;
+
+  ASSISTANT_HISTORY.push({ role, text, timestamp });
+  const bubble = document.createElement("div");
+  bubble.className = `chat-bubble ${role === "user" ? "is-user" : "is-assistant"}`;
+
+  let html = `${role === "assistant" ? formatAssistantText(text) : escapeHtml(text)}`;
+
+  if (extras?.table && extras.table.columns && extras.table.rows?.length) {
+    html += `
+      <div class="chat-table-wrap">
+        <table class="chat-table">
+          <thead><tr>${extras.table.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>
+          <tbody>${extras.table.rows.map((r) => `<tr>${r.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      </div>`;
+  }
+
+  if (extras?.slot_cards && extras.slot_cards.length > 0) {
+    html += `<div class="chat-slot-cards">${extras.slot_cards
+      .slice(0, 3)
+      .map(
+        (s) => `
+        <div class="chat-slot-card">
+          <strong>${escapeHtml(s.day)} ${escapeHtml(s.time)}</strong> &bull; ${escapeHtml(s.room_name)} (${escapeHtml(s.room_id)})<br>
+          <span style="color:var(--text-secondary);">${escapeHtml(s.reason || "0 hard conflicts")}</span>
+        </div>`
+      )
+      .join("")}</div>`;
+  }
+
+  if (extras?.pending_action) {
+    const pid = escapeHtml(extras.pending_action.proposal_id);
+    html += `
+      <div class="chat-confirm-bar" data-proposal-id="${pid}">
+        <button type="button" class="btn btn-primary btn-xs js-confirm-proposal" data-action="confirm" data-proposal-id="${pid}">Confirm Change</button>
+        <button type="button" class="btn btn-outline btn-xs js-confirm-proposal" data-action="cancel" data-proposal-id="${pid}">Cancel</button>
+      </div>`;
+  }
+
+  if (extras?.diagnostics) {
+    const d = extras.diagnostics;
+    html += `
+      <details class="chat-diag">
+        <summary>Diagnostics (${escapeHtml(d.detected_intent)} • ${d.response_time_ms} ms)</summary>
+        <div class="chat-diag-body">
+          <span><strong>Function:</strong> ${escapeHtml(d.selected_function || "none")}</span>
+          <span><strong>Entities:</strong> ${escapeHtml(JSON.stringify(d.extracted_entities || {}))}</span>
+          <span><strong>DB Summary:</strong> ${escapeHtml(d.db_summary || "")}</span>
+          <span><strong>Provider:</strong> ${escapeHtml(d.ai_provider_status || "local_nlu")}</span>
+          <span><strong>Validation:</strong> ${escapeHtml(d.constraint_validation || "n/a")}</span>
+          ${d.fallback_reason ? `<span><strong>Fallback:</strong> ${escapeHtml(d.fallback_reason)}</span>` : ""}
+        </div>
+      </details>`;
+  }
+
+  if (timestamp) {
+    html += `<span class="chat-meta">${escapeHtml(timestamp)}</span>`;
+  }
+
+  bubble.innerHTML = html;
+
+  bubble.querySelectorAll(".js-confirm-proposal").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const action = btn.dataset.action;
+      const proposalId = btn.dataset.proposalId;
+      bubble.querySelectorAll(".js-confirm-proposal").forEach((b) => (b.disabled = true));
+      await handleAssistantProposal(proposalId, action);
+    });
+  });
+
+  box.appendChild(bubble);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function handleAssistantProposal(proposalId, action) {
+  const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  try {
+    const res = await apiFetchJson("/api/assistant/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: ASSISTANT_SESSION_ID,
+        proposal_id: proposalId,
+        action,
+        user_role: "admin"
+      })
+    });
+    appendChatMessage("assistant", res.message || "Action completed.", nowStr);
+    if (res.modified) {
+      await Promise.all([refreshDashboardStats(), fetchFilteredTimetable(), fetchAnalytics()]);
+    }
+  } catch (err) {
+    appendChatMessage("assistant", `Could not apply change: ${err.message}`, nowStr);
+  }
+}
+
+function renderAssistantSuggestions(prompts) {
+  const container = document.getElementById("assistantSuggestions");
+  if (!container) return;
+  container.innerHTML = "";
+  (prompts || []).slice(0, 4).forEach((prompt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "suggestion-chip";
+    btn.textContent = prompt;
+    btn.addEventListener("click", () => sendAssistantMessage(prompt));
+    container.appendChild(btn);
+  });
+}
+
+async function sendAssistantMessage(message) {
+  const typing = document.getElementById("assistantTyping");
+  const sendBtn = document.getElementById("assistantSendBtn");
+  const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  appendChatMessage("user", message, nowStr);
+  typing?.classList.remove("hidden");
+  if (sendBtn) sendBtn.disabled = true;
+
+  try {
+    const res = await apiFetchJson("/api/assistant/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        dataset_name: STATE.activeDatasetName,
+        session_id: ASSISTANT_SESSION_ID,
+        user_role: "admin"
+      })
+    });
+    appendChatMessage("assistant", res.reply || "No response received.", res.timestamp || nowStr, {
+      table: res.table,
+      slot_cards: res.slot_cards,
+      pending_action: res.pending_action,
+      diagnostics: res.diagnostics
+    });
+    if (Array.isArray(res.suggested_prompts) && res.suggested_prompts.length > 0) {
+      renderAssistantSuggestions(res.suggested_prompts);
+    }
+  } catch (err) {
+    console.error("Assistant chat error:", err);
+    appendChatMessage(
+      "assistant",
+      `I could not reach the backend assistant (${err.message}). Please ensure the FastAPI server is running.`,
+      nowStr
+    );
+  } finally {
+    typing?.classList.add("hidden");
+    if (sendBtn) sendBtn.disabled = false;
   }
 }
