@@ -1,0 +1,58 @@
+name: CD — Production Deployment (Render)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  AI_PROVIDER: none
+  PYTHONPATH: .
+
+jobs:
+  verify-before-deploy:
+    name: Pre-Deployment Verification Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run full backend test suite
+        run: |
+          python -m pytest \
+            backend/tests/unit \
+            backend/tests/integration \
+            backend/tests/test_baseline.py \
+            backend/tests/test_constraints.py \
+            backend/tests/test_genetic.py \
+            backend/tests/test_optimization_engine.py \
+            backend/tests/test_analytics_api.py \
+            backend/tests/test_ai_assistant.py -q
+
+  deploy-production:
+    name: Trigger Render Production Deploy
+    runs-on: ubuntu-latest
+    needs: verify-before-deploy
+    environment: production
+
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret is not configured. Configure it in GitHub Repository Settings -> Secrets -> Actions."
+            exit 1
+          fi
+          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Render deployment triggered successfully."

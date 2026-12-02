@@ -29,6 +29,17 @@ from ..schemas.timetable_schemas import (
     TimetableEntryDetailSchema,
     TimetableFilterResponse,
 )
+from ..services.ai_assistant import (
+    answer_timetable_query,
+    clear_session,
+    get_or_create_session,
+    validate_timetable_change,
+)
+from ..services.analytics import (
+    compute_timetable_analytics,
+    export_analytics_csv,
+    export_analytics_pdf,
+)
 from ..services.baseline_scheduler import BaselineScheduler
 from ..services.benchmark import BenchmarkConfig, run_repeated_ga_experiments
 from ..services.genetic_algorithm import GeneticAlgorithmScheduler
@@ -70,6 +81,21 @@ DAY_FULL_NAMES = {
 
 class SelectDatasetRequest(BaseModel):
     dataset_name: str
+
+
+class AssistantChatRequest(BaseModel):
+    message: str
+    dataset_name: Optional[str] = None
+    session_id: str = "default_session"
+    user_role: str = "admin"
+    user_faculty_id: Optional[str] = None
+
+
+class AssistantConfirmRequest(BaseModel):
+    session_id: str = "default_session"
+    proposal_id: str
+    action: str = "confirm"  # "confirm" | "cancel"
+    user_role: str = "admin"
 
 
 class UploadDatasetJsonRequest(BaseModel):
@@ -564,6 +590,259 @@ def _validate_and_filter_assignments(
         "day": normalized_day,
     }
     return filtered, applied
+
+
+def _compute_validated_analytics(
+    dataset: Optional[str] = None,
+    faculty_id: Optional[str] = None,
+    room_id: Optional[str] = None,
+    course_id: Optional[str] = None,
+    cohort_id: Optional[str] = None,
+    day: Optional[str] = None,
+    low_load_ratio: float = 0.40,
+    high_load_ratio: float = 0.85,
+) -> Dict[str, Any]:
+    name, ds, assignments = _ensure_active_schedule(dataset)
+
+    if faculty_id and faculty_id.upper() != "ALL" and faculty_id not in ds.faculty:
+        raise HTTPException(status_code=400, detail=f"Invalid faculty_id filter '{faculty_id}'.")
+    if room_id and room_id.upper() != "ALL" and room_id not in ds.rooms:
+        raise HTTPException(status_code=400, detail=f"Invalid room_id filter '{room_id}'.")
+    if course_id and course_id.upper() != "ALL" and course_id not in ds.courses:
+        raise HTTPException(status_code=400, detail=f"Invalid course_id filter '{course_id}'.")
+    if cohort_id and cohort_id.upper() != "ALL" and cohort_id not in ds.cohorts:
+        raise HTTPException(status_code=400, detail=f"Invalid cohort_id filter '{cohort_id}'.")
+    if day and day.upper() != "ALL" and day.strip().lower() not in DAY_NORMALIZE_MAP:
+        raise HTTPException(status_code=400, detail=f"Invalid day filter '{day}'.")
+
+    return compute_timetable_analytics(
+        dataset_name=name,
+        dataset=ds,
+        assignments=assignments,
+        metrics=latest_schedule.get("metrics"),
+        violations=latest_schedule.get("violations") or [],
+        algorithm=latest_schedule.get("algorithm"),
+        convergence_history=latest_schedule.get("convergence_history") or [],
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+        low_load_ratio=low_load_ratio,
+        high_load_ratio=high_load_ratio,
+    )
+
+
+@router.get("/analytics")
+def get_advanced_analytics(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    low_load_ratio: float = Query(default=0.40, ge=0.05, le=0.80),
+    high_load_ratio: float = Query(default=0.85, ge=0.50, le=1.00),
+):
+    """Return full real-time analytics payload across all dimensions."""
+    return _compute_validated_analytics(
+        dataset=dataset,
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+        low_load_ratio=low_load_ratio,
+        high_load_ratio=high_load_ratio,
+    )
+
+
+@router.get("/analytics/overview")
+def get_analytics_overview(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    return {"dataset_name": data["dataset_name"], "algorithm": data["algorithm"], "applied_filters": data["applied_filters"], "kpi": data["kpi"]}
+
+
+@router.get("/analytics/faculty-workload")
+def get_analytics_faculty_workload(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    low_load_ratio: float = Query(default=0.40, ge=0.05, le=0.80),
+    high_load_ratio: float = Query(default=0.85, ge=0.50, le=1.00),
+):
+    data = _compute_validated_analytics(dataset, faculty_id=faculty_id, day=day, low_load_ratio=low_load_ratio, high_load_ratio=high_load_ratio)
+    return {"dataset_name": data["dataset_name"], "thresholds": data["thresholds"], "summary": data["kpi"]["faculty_workload"], "faculty": data["faculty_analytics"]}
+
+
+@router.get("/analytics/room-utilization")
+def get_analytics_room_utilization(
+    dataset: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, room_id=room_id, day=day)
+    return {"dataset_name": data["dataset_name"], "summary": data["kpi"]["room_utilization"], "room_analytics": data["room_analytics"]}
+
+
+@router.get("/analytics/conflicts")
+def get_analytics_conflicts(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    return {"dataset_name": data["dataset_name"], "conflict_analytics": data["conflict_analytics"]}
+
+
+@router.get("/analytics/optimization-performance")
+def get_analytics_optimization_performance(dataset: Optional[str] = Query(default=None)):
+    data = _compute_validated_analytics(dataset)
+    return {"dataset_name": data["dataset_name"], "optimization_performance": data["optimization_performance"]}
+
+
+@router.get("/analytics/unscheduled-classes")
+def get_analytics_unscheduled_classes(
+    dataset: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id=faculty_id, course_id=course_id, cohort_id=cohort_id)
+    return {"dataset_name": data["dataset_name"], "unscheduled_analytics": data["unscheduled_analytics"]}
+
+
+@router.get("/analytics/greedy-vs-ga")
+def get_analytics_greedy_vs_ga(dataset: Optional[str] = Query(default=None)):
+    data = _compute_validated_analytics(dataset)
+    return {"dataset_name": data["dataset_name"], "greedy_vs_ga": data["optimization_performance"]["greedy_vs_ga"]}
+
+
+@router.get("/analytics/export/csv/{report_type}")
+def export_analytics_csv_endpoint(
+    report_type: str,
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    """Export filtered analytics CSV for faculty-workload, room-utilization, conflicts, unscheduled-classes, or optimization-comparison."""
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    try:
+        csv_text, filename = export_analytics_csv(data, report_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@router.get("/analytics/export/pdf")
+def export_analytics_pdf_endpoint(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    """Export printable multi-section Analytics PDF report."""
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    pdf_bytes = export_analytics_pdf(data)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=galgotias_analytics_report_{data['dataset_name']}.pdf"},
+    )
+
+
+@router.post("/assistant/chat")
+def assistant_chat_endpoint(request: AssistantChatRequest):
+    """Conversational AI Timetable Assistant grounded in real dataset, schedule, validator, and analytics."""
+    name, ds, assignments = _ensure_active_schedule(request.dataset_name)
+    return answer_timetable_query(
+        message=request.message,
+        dataset_name=name,
+        dataset=ds,
+        assignments=assignments,
+        metrics=latest_schedule.get("metrics"),
+        violations=latest_schedule.get("violations") or [],
+        algorithm=latest_schedule.get("algorithm"),
+        convergence_history=latest_schedule.get("convergence_history") or [],
+        session_id=request.session_id,
+        user_role=request.user_role,
+        user_faculty_id=request.user_faculty_id,
+    )
+
+
+@router.post("/assistant/confirm")
+def assistant_confirm_endpoint(request: AssistantConfirmRequest):
+    """Revalidate and apply (or cancel) a pending timetable change proposed by the AI assistant."""
+    if request.user_role == "student":
+        raise HTTPException(status_code=403, detail="Students are not authorized to modify timetables.")
+
+    ctx = get_or_create_session(request.session_id, user_role=request.user_role)
+    proposal = ctx.pending_proposals.pop(request.proposal_id, None)
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Pending rescheduling proposal not found or already handled.")
+
+    if request.action.lower() != "confirm":
+        return {"success": True, "modified": False, "message": "Rescheduling cancelled. Timetable remains unchanged."}
+
+    name, ds, assignments = _ensure_active_schedule()
+    validation = validate_timetable_change(
+        dataset=ds,
+        assignments=assignments,
+        assignment_id=proposal["assignment_id"],
+        target_room_id=proposal["target_room_id"],
+        target_timeslot_id=proposal["target_timeslot_id"],
+    )
+    if not validation["valid"]:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Proposed change failed constraint revalidation and was not applied.",
+                "hard_violations": validation["hard_violations"],
+                "violations": validation.get("violations", []),
+            },
+        )
+
+    latest_schedule["assignments"] = validation["updated_assignments"]
+    latest_schedule["metrics"] = ScheduleMetricsSchema(**vars(validation["updated_metrics"]))
+    latest_schedule["violations"] = [ConstraintViolationSchema(**vars(v)) for v in validation["all_violations"]]
+
+    return {
+        "success": True,
+        "modified": True,
+        "message": (
+            f"Confirmed! Moved {proposal['course_id']} ({proposal['course_name']}) to "
+            f"{proposal['target_day']} {proposal['target_time']} in {proposal['target_room_name']}. "
+            f"Revalidated with 0 hard conflicts (Fitness: {validation['fitness_after']})."
+        ),
+        "fitness_after": validation["fitness_after"],
+        "hard_violations": validation["hard_violations"],
+    }
+
+
+@router.post("/assistant/reset")
+def assistant_reset_endpoint(session_id: str = Query(default="default_session")):
+    """Clear conversation memory for the specified user session."""
+    clear_session(session_id)
+    return {"success": True, "session_id": session_id}
 
 
 @router.get("/dashboard/stats", response_model=DashboardStatsSchema)
