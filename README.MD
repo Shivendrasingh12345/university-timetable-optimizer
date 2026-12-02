@@ -182,6 +182,9 @@ docker run -p 8000:8000 university-timetable-optimizer
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/dashboard/stats` | Live dashboard overview metrics (courses, faculty, rooms, scheduled/unscheduled classes, conflicts, room utilization, faculty workload) |
+| `GET` | `/api/analytics` | Full Advanced Analytics payload (6 KPIs, faculty workload, room utilization, conflicts, optimization performance, unscheduled classes) with global multi-filters |
+| `GET` | `/api/analytics/export/pdf` | Download multi-section printable Analytics PDF report |
+| `GET` | `/api/analytics/export/csv/{report_type}` | Download filtered CSV (`faculty-workload`, `room-utilization`, `conflicts`, `unscheduled-classes`, `optimization-comparison`) |
 | `GET` | `/api/timetable` | Retrieve enriched timetable with optional `faculty_id`, `room_id`, `course_id`, `cohort_id`, and `day` filters |
 | `GET` | `/api/export/csv` | Download currently filtered (or full) timetable as structured CSV |
 | `GET` | `/api/export/pdf` | Download currently filtered (or full) timetable as a printable landscape PDF |

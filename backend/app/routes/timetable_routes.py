@@ -29,6 +29,11 @@ from ..schemas.timetable_schemas import (
     TimetableEntryDetailSchema,
     TimetableFilterResponse,
 )
+from ..services.analytics import (
+    compute_timetable_analytics,
+    export_analytics_csv,
+    export_analytics_pdf,
+)
 from ..services.baseline_scheduler import BaselineScheduler
 from ..services.benchmark import BenchmarkConfig, run_repeated_ga_experiments
 from ..services.genetic_algorithm import GeneticAlgorithmScheduler
@@ -564,6 +569,184 @@ def _validate_and_filter_assignments(
         "day": normalized_day,
     }
     return filtered, applied
+
+
+def _compute_validated_analytics(
+    dataset: Optional[str] = None,
+    faculty_id: Optional[str] = None,
+    room_id: Optional[str] = None,
+    course_id: Optional[str] = None,
+    cohort_id: Optional[str] = None,
+    day: Optional[str] = None,
+    low_load_ratio: float = 0.40,
+    high_load_ratio: float = 0.85,
+) -> Dict[str, Any]:
+    name, ds, assignments = _ensure_active_schedule(dataset)
+
+    if faculty_id and faculty_id.upper() != "ALL" and faculty_id not in ds.faculty:
+        raise HTTPException(status_code=400, detail=f"Invalid faculty_id filter '{faculty_id}'.")
+    if room_id and room_id.upper() != "ALL" and room_id not in ds.rooms:
+        raise HTTPException(status_code=400, detail=f"Invalid room_id filter '{room_id}'.")
+    if course_id and course_id.upper() != "ALL" and course_id not in ds.courses:
+        raise HTTPException(status_code=400, detail=f"Invalid course_id filter '{course_id}'.")
+    if cohort_id and cohort_id.upper() != "ALL" and cohort_id not in ds.cohorts:
+        raise HTTPException(status_code=400, detail=f"Invalid cohort_id filter '{cohort_id}'.")
+    if day and day.upper() != "ALL" and day.strip().lower() not in DAY_NORMALIZE_MAP:
+        raise HTTPException(status_code=400, detail=f"Invalid day filter '{day}'.")
+
+    return compute_timetable_analytics(
+        dataset_name=name,
+        dataset=ds,
+        assignments=assignments,
+        metrics=latest_schedule.get("metrics"),
+        violations=latest_schedule.get("violations") or [],
+        algorithm=latest_schedule.get("algorithm"),
+        convergence_history=latest_schedule.get("convergence_history") or [],
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+        low_load_ratio=low_load_ratio,
+        high_load_ratio=high_load_ratio,
+    )
+
+
+@router.get("/analytics")
+def get_advanced_analytics(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    low_load_ratio: float = Query(default=0.40, ge=0.05, le=0.80),
+    high_load_ratio: float = Query(default=0.85, ge=0.50, le=1.00),
+):
+    """Return full real-time analytics payload across all dimensions."""
+    return _compute_validated_analytics(
+        dataset=dataset,
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+        low_load_ratio=low_load_ratio,
+        high_load_ratio=high_load_ratio,
+    )
+
+
+@router.get("/analytics/overview")
+def get_analytics_overview(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    return {"dataset_name": data["dataset_name"], "algorithm": data["algorithm"], "applied_filters": data["applied_filters"], "kpi": data["kpi"]}
+
+
+@router.get("/analytics/faculty-workload")
+def get_analytics_faculty_workload(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    low_load_ratio: float = Query(default=0.40, ge=0.05, le=0.80),
+    high_load_ratio: float = Query(default=0.85, ge=0.50, le=1.00),
+):
+    data = _compute_validated_analytics(dataset, faculty_id=faculty_id, day=day, low_load_ratio=low_load_ratio, high_load_ratio=high_load_ratio)
+    return {"dataset_name": data["dataset_name"], "thresholds": data["thresholds"], "summary": data["kpi"]["faculty_workload"], "faculty": data["faculty_analytics"]}
+
+
+@router.get("/analytics/room-utilization")
+def get_analytics_room_utilization(
+    dataset: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, room_id=room_id, day=day)
+    return {"dataset_name": data["dataset_name"], "summary": data["kpi"]["room_utilization"], "room_analytics": data["room_analytics"]}
+
+
+@router.get("/analytics/conflicts")
+def get_analytics_conflicts(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    return {"dataset_name": data["dataset_name"], "conflict_analytics": data["conflict_analytics"]}
+
+
+@router.get("/analytics/optimization-performance")
+def get_analytics_optimization_performance(dataset: Optional[str] = Query(default=None)):
+    data = _compute_validated_analytics(dataset)
+    return {"dataset_name": data["dataset_name"], "optimization_performance": data["optimization_performance"]}
+
+
+@router.get("/analytics/unscheduled-classes")
+def get_analytics_unscheduled_classes(
+    dataset: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+):
+    data = _compute_validated_analytics(dataset, faculty_id=faculty_id, course_id=course_id, cohort_id=cohort_id)
+    return {"dataset_name": data["dataset_name"], "unscheduled_analytics": data["unscheduled_analytics"]}
+
+
+@router.get("/analytics/greedy-vs-ga")
+def get_analytics_greedy_vs_ga(dataset: Optional[str] = Query(default=None)):
+    data = _compute_validated_analytics(dataset)
+    return {"dataset_name": data["dataset_name"], "greedy_vs_ga": data["optimization_performance"]["greedy_vs_ga"]}
+
+
+@router.get("/analytics/export/csv/{report_type}")
+def export_analytics_csv_endpoint(
+    report_type: str,
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    """Export filtered analytics CSV for faculty-workload, room-utilization, conflicts, unscheduled-classes, or optimization-comparison."""
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    try:
+        csv_text, filename = export_analytics_csv(data, report_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@router.get("/analytics/export/pdf")
+def export_analytics_pdf_endpoint(
+    dataset: Optional[str] = Query(default=None),
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    """Export printable multi-section Analytics PDF report."""
+    data = _compute_validated_analytics(dataset, faculty_id, room_id, course_id, cohort_id, day)
+    pdf_bytes = export_analytics_pdf(data)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=galgotias_analytics_report_{data['dataset_name']}.pdf"},
+    )
 
 
 @router.get("/dashboard/stats", response_model=DashboardStatsSchema)

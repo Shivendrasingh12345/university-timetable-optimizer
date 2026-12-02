@@ -27,6 +27,10 @@ const VIEW_META = {
     title: "Weekly Timetable",
     subtitle: "Interactive Monday–Saturday Schedule & Multi-View Explorer"
   },
+  analytics: {
+    title: "Advanced Analytics",
+    subtitle: "Faculty Workload, Room Utilization & Scheduling Conflict Insights"
+  },
   results: {
     title: "Optimization Results",
     subtitle: "Greedy Baseline vs Multi-Objective Genetic Algorithm Metrics"
@@ -43,6 +47,18 @@ const STATE = {
   activeDatasetName: "default",
   dataset: null,
   dashboardStats: null,
+  analyticsData: null,
+  chartInstances: {},
+  analyticsFilters: {
+    facultySearch: "",
+    facultyStatus: "ALL",
+    unschedSearch: "",
+    facultyId: "ALL",
+    roomId: "ALL",
+    courseId: "ALL",
+    cohortId: "ALL",
+    day: "ALL"
+  },
   filteredEntries: [],
   entryById: new Map(),
   activeAlgorithm: null,
@@ -177,6 +193,71 @@ function initUI() {
 
   // Optimization Results & GA Settings
   document.getElementById("runCompareBtn")?.addEventListener("click", runComparison);
+
+  // Analytics controls & filters
+  document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", fetchAnalytics);
+  document.getElementById("exportAnalyticsPdfBtn")?.addEventListener("click", exportAnalyticsPdfReport);
+  document.getElementById("exportAnalyticsCsvSelect")?.addEventListener("change", (e) => {
+    if (e.target.value) {
+      exportAnalyticsCsvReport(e.target.value);
+      e.target.value = "";
+    }
+  });
+  document.getElementById("exportUnschedCsvBtn")?.addEventListener("click", () => {
+    exportAnalyticsCsvReport("unscheduled-classes");
+  });
+  document.getElementById("analyticsRunExpBtn")?.addEventListener("click", runComparison);
+  document.getElementById("resetAnalyticsFiltersBtn")?.addEventListener("click", resetAnalyticsFilters);
+
+  document.getElementById("analyticsGlobalDay")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.day = e.target.value;
+    const roomDayEl = document.getElementById("analyticsDayFilter");
+    if (roomDayEl) roomDayEl.value = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("analyticsGlobalFaculty")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.facultyId = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("analyticsGlobalRoom")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.roomId = e.target.value;
+    const roomEl = document.getElementById("analyticsRoomFilter");
+    if (roomEl) roomEl.value = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("analyticsGlobalCourse")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.courseId = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("analyticsGlobalCohort")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.cohortId = e.target.value;
+    fetchAnalytics();
+  });
+
+  document.getElementById("analyticsFacSearch")?.addEventListener("input", (e) => {
+    STATE.analyticsFilters.facultySearch = e.target.value.trim().toLowerCase();
+    renderFacultyAnalyticsSection();
+  });
+  document.getElementById("analyticsFacStatusFilter")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.facultyStatus = e.target.value;
+    renderFacultyAnalyticsSection();
+  });
+  document.getElementById("analyticsRoomFilter")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.roomId = e.target.value;
+    const gRoom = document.getElementById("analyticsGlobalRoom");
+    if (gRoom) gRoom.value = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("analyticsDayFilter")?.addEventListener("change", (e) => {
+    STATE.analyticsFilters.day = e.target.value;
+    const gDay = document.getElementById("analyticsGlobalDay");
+    if (gDay) gDay.value = e.target.value;
+    fetchAnalytics();
+  });
+  document.getElementById("unschedSearchInput")?.addEventListener("input", (e) => {
+    STATE.analyticsFilters.unschedSearch = e.target.value.trim().toLowerCase();
+    renderUnscheduledAnalyticsSection();
+  });
   document.getElementById("toggleGaSettingsBtn")?.addEventListener("click", () => {
     document.getElementById("gaSettingsPanel")?.classList.toggle("hidden");
   });
@@ -234,6 +315,12 @@ function switchView(viewName) {
   if (viewName === "results") {
     renderComparisonSection();
     renderCharts();
+  } else if (viewName === "analytics") {
+    if (STATE.analyticsData) {
+      renderAnalyticsDashboard();
+    } else {
+      fetchAnalytics();
+    }
   }
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -540,7 +627,7 @@ async function applyScheduleResult(data) {
   STATE.activeMetrics = data.metrics;
   STATE.activeViolations = data.violations || [];
 
-  await Promise.all([refreshDashboardStats(), fetchFilteredTimetable()]);
+  await Promise.all([refreshDashboardStats(), fetchFilteredTimetable(), fetchAnalytics()]);
   renderResultsMetrics();
   renderComparisonSection();
   renderCharts();
@@ -662,15 +749,18 @@ function populateFilterSelects(data) {
   const cohortSel = document.getElementById("cohortFilter");
 
   if (facSel) {
-    facSel.innerHTML =
+    const facOpts =
       `<option value="ALL">All Faculty</option>` +
       data.faculty
         .map((f) => `<option value="${escapeHtml(f.faculty_id)}">${escapeHtml(f.name)} (${escapeHtml(f.faculty_id)})</option>`)
         .join("");
+    facSel.innerHTML = facOpts;
+    const gFac = document.getElementById("analyticsGlobalFaculty");
+    if (gFac) gFac.innerHTML = facOpts;
   }
 
   if (roomSel) {
-    roomSel.innerHTML =
+    const roomOpts =
       `<option value="ALL">All Classrooms</option>` +
       data.rooms
         .map(
@@ -678,22 +768,33 @@ function populateFilterSelects(data) {
             `<option value="${escapeHtml(r.room_id)}">${escapeHtml(r.room_name)} [${r.is_lab ? "Lab" : "Room"}, cap ${r.capacity}]</option>`
         )
         .join("");
+    roomSel.innerHTML = roomOpts;
+    const analyticsRoomSel = document.getElementById("analyticsRoomFilter");
+    if (analyticsRoomSel) analyticsRoomSel.innerHTML = roomOpts;
+    const gRoom = document.getElementById("analyticsGlobalRoom");
+    if (gRoom) gRoom.innerHTML = roomOpts;
   }
 
   if (courseSel) {
-    courseSel.innerHTML =
+    const courseOpts =
       `<option value="ALL">All Courses</option>` +
       data.courses
         .map((c) => `<option value="${escapeHtml(c.course_id)}">${escapeHtml(c.course_id)} — ${escapeHtml(c.course_name)}</option>`)
         .join("");
+    courseSel.innerHTML = courseOpts;
+    const gCourse = document.getElementById("analyticsGlobalCourse");
+    if (gCourse) gCourse.innerHTML = courseOpts;
   }
 
   if (cohortSel) {
-    cohortSel.innerHTML =
+    const cohortOpts =
       `<option value="ALL">All Cohorts</option>` +
       data.cohorts
         .map((c) => `<option value="${escapeHtml(c.cohort_id)}">${escapeHtml(c.cohort_name)}</option>`)
         .join("");
+    cohortSel.innerHTML = cohortOpts;
+    const gCohort = document.getElementById("analyticsGlobalCohort");
+    if (gCohort) gCohort.innerHTML = cohortOpts;
   }
 }
 
@@ -1452,4 +1553,711 @@ function formatDatasetLabel(name) {
     custom: "Custom"
   };
   return map[name] || name;
+}
+
+// ---------------------------------------------------------------------------
+// Advanced Analytics Dashboard (6 KPIs, Faculty, Rooms, Conflicts & Charts)
+// ---------------------------------------------------------------------------
+
+function buildAnalyticsQueryParams() {
+  const params = new URLSearchParams();
+  params.set("dataset", STATE.activeDatasetName);
+  if (STATE.analyticsFilters.facultyId !== "ALL") params.set("faculty_id", STATE.analyticsFilters.facultyId);
+  if (STATE.analyticsFilters.roomId !== "ALL") params.set("room_id", STATE.analyticsFilters.roomId);
+  if (STATE.analyticsFilters.courseId !== "ALL") params.set("course_id", STATE.analyticsFilters.courseId);
+  if (STATE.analyticsFilters.cohortId !== "ALL") params.set("cohort_id", STATE.analyticsFilters.cohortId);
+  if (STATE.analyticsFilters.day !== "ALL") params.set("day", STATE.analyticsFilters.day);
+  return params.toString();
+}
+
+function resetAnalyticsFilters() {
+  STATE.analyticsFilters = {
+    facultySearch: "",
+    facultyStatus: "ALL",
+    unschedSearch: "",
+    facultyId: "ALL",
+    roomId: "ALL",
+    courseId: "ALL",
+    cohortId: "ALL",
+    day: "ALL"
+  };
+  [
+    "analyticsGlobalDay",
+    "analyticsGlobalFaculty",
+    "analyticsGlobalRoom",
+    "analyticsGlobalCourse",
+    "analyticsGlobalCohort",
+    "analyticsFacStatusFilter",
+    "analyticsRoomFilter",
+    "analyticsDayFilter"
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "ALL";
+  });
+  ["analyticsFacSearch", "unschedSearchInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  fetchAnalytics();
+}
+
+async function exportAnalyticsPdfReport() {
+  const qs = buildAnalyticsQueryParams();
+  await downloadExportFile(
+    `${API_BASE}/api/analytics/export/pdf?${qs}`,
+    `galgotias_analytics_report_${STATE.activeDatasetName}.pdf`,
+    "Generating Analytics PDF report..."
+  );
+}
+
+async function exportAnalyticsCsvReport(reportType) {
+  const qs = buildAnalyticsQueryParams();
+  await downloadExportFile(
+    `${API_BASE}/api/analytics/export/csv/${encodeURIComponent(reportType)}?${qs}`,
+    `analytics_${reportType}_${STATE.activeDatasetName}.csv`,
+    `Exporting ${reportType} CSV...`
+  );
+}
+
+function renderChartJs(canvasId, config) {
+  if (typeof window.Chart === "undefined") return false;
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return false;
+  if (STATE.chartInstances[canvasId]) {
+    STATE.chartInstances[canvasId].destroy();
+  }
+  STATE.chartInstances[canvasId] = new window.Chart(canvas.getContext("2d"), config);
+  return true;
+}
+
+async function fetchAnalytics() {
+  try {
+    const qs = buildAnalyticsQueryParams();
+    const data = await apiFetchJson(`/api/analytics?${qs}`);
+    STATE.analyticsData = data;
+    renderAnalyticsDashboard();
+  } catch (err) {
+    console.error("Analytics fetch error:", err);
+    showAlertBanner(`Failed to load analytics: ${err.message}`, { retryFn: fetchAnalytics });
+  }
+}
+
+function renderAnalyticsDashboard() {
+  const data = STATE.analyticsData;
+  if (!data) return;
+
+  setText(
+    "analyticsSubtitle",
+    `Dataset: ${formatDatasetLabel(data.dataset_name)} • Algorithm: ${data.algorithm || "Not run yet"}`
+  );
+
+  // A. Total Scheduled Classes
+  const sc = data.kpi.scheduled_classes;
+  setText("akpiScheduledMain", `${sc.scheduled_sessions} / ${sc.total_required_sessions}`);
+  setText("akpiRequiredVal", sc.total_required_sessions);
+  setText("akpiScheduledVal", sc.scheduled_sessions);
+  setText("akpiCompletionVal", `${sc.completion_pct}%`);
+  setText("akpiCompletionBadge", `${sc.completion_pct}%`);
+
+  // B. Faculty Workload
+  const fw = data.kpi.faculty_workload;
+  setText("akpiAvgWorkload", `${fw.average_workload_hours} hrs`);
+  setText("akpiFacultyActiveBadge", `${fw.assigned_faculty} / ${fw.total_faculty} active`);
+  setText("akpiAvgWorkloadSub", `${fw.average_workload_hours} hrs/wk`);
+  setText("akpiHighestFac", fw.highest_faculty);
+  setText("akpiLowestFac", fw.lowest_faculty);
+
+  // C. Room Utilization
+  const ru = data.kpi.room_utilization;
+  setText("akpiRoomUtilMain", `${ru.room_utilization_pct}%`);
+  setText("akpiRoomsUsedBadge", `${ru.occupied_classrooms} / ${ru.total_classrooms} rooms`);
+  setText("akpiUsedSlotsVal", ru.used_room_slots);
+  setText("akpiAvailSlotsVal", ru.total_available_room_slots);
+  setText("akpiOccupiedRoomsVal", `${ru.occupied_classrooms} / ${ru.total_classrooms}`);
+
+  // D. Scheduling Conflicts
+  const cf = data.kpi.scheduling_conflicts;
+  setText("akpiHardTotalMain", cf.total_hard_violations);
+  setText("akpiConflictTriplet", `${cf.faculty_conflicts} / ${cf.classroom_conflicts} / ${cf.cohort_conflicts}`);
+  setText("akpiCapViolVal", cf.capacity_violations);
+  setText("akpiAvailViolVal", cf.availability_violations);
+  const cBadge = document.getElementById("akpiConflictBadge");
+  if (cBadge) {
+    cBadge.className = cf.total_hard_violations === 0 ? "status-badge is-success" : "status-badge is-danger";
+    cBadge.textContent = cf.total_hard_violations === 0 ? "Conflict-Free" : `${cf.total_hard_violations} Hard`;
+  }
+
+  // E. Optimization Score
+  const opt = data.kpi.optimization_score;
+  setText("akpiFitnessMain", opt.current_fitness !== null ? `${opt.current_fitness} / 1000` : "--");
+  setText("akpiBestFitVal", opt.best_fitness !== null ? opt.best_fitness : "--");
+  setText("akpiAlgoVal", opt.algorithm);
+  setText("akpiGensVal", opt.generations > 0 ? opt.generations : "N/A");
+  const impBadge = document.getElementById("akpiImproveBadge");
+  if (impBadge) {
+    impBadge.textContent = opt.improvement_pct !== null ? `+${opt.improvement_pct}% vs init` : "Live";
+  }
+
+  // F. Unscheduled Classes
+  const un = data.kpi.unscheduled_classes;
+  setText("akpiUnschedMain", un.unscheduled_sessions);
+  const unBadge = document.getElementById("akpiUnschedBadge");
+  if (unBadge) {
+    unBadge.className = un.unscheduled_sessions === 0 ? "status-badge is-success" : "status-badge is-danger";
+    unBadge.textContent = un.unscheduled_sessions === 0 ? "Complete" : `${un.unscheduled_courses.length} course(s)`;
+  }
+  const unBox = document.getElementById("akpiUnschedDetails");
+  if (unBox) {
+    if (un.unscheduled_courses.length === 0) {
+      unBox.innerHTML = `<div><span>Status</span><strong style="color:var(--success-text);">All required sessions scheduled</strong></div>`;
+    } else {
+      unBox.innerHTML = un.unscheduled_courses
+        .slice(0, 3)
+        .map(
+          (u) =>
+            `<div><span>${escapeHtml(u.course_id)} (-${u.missing_sessions})</span><strong>${escapeHtml(u.reasons[0] || "Contention")}</strong></div>`
+        )
+        .join("");
+    }
+  }
+
+  // Update applied filters summary
+  const af = data.applied_filters || {};
+  const activeParts = [];
+  if (af.day) activeParts.push(`Day: ${DAY_LABELS[af.day] || af.day}`);
+  if (af.faculty_id) activeParts.push(`Faculty: ${af.faculty_id}`);
+  if (af.room_id) activeParts.push(`Classroom: ${af.room_id}`);
+  if (af.course_id) activeParts.push(`Course: ${af.course_id}`);
+  if (af.cohort_id) activeParts.push(`Cohort: ${af.cohort_id}`);
+  setText(
+    "analyticsAppliedFiltersText",
+    activeParts.length > 0 ? `Applied Filters: ${activeParts.join(" • ")}` : "Applied Filters: None (Full Dataset)"
+  );
+
+  renderFacultyAnalyticsSection();
+  renderRoomAnalyticsSection();
+  renderConflictAnalyticsSection();
+  renderOptimizationPerformanceSection();
+  renderUnscheduledAnalyticsSection();
+}
+
+function renderFacultyAnalyticsSection() {
+  const data = STATE.analyticsData;
+  const tbody = document.getElementById("facultyAnalyticsTbody");
+  if (!data || !tbody) return;
+
+  const query = STATE.analyticsFilters.facultySearch;
+  const statusFilter = STATE.analyticsFilters.facultyStatus;
+
+  const filtered = (data.faculty_analytics || []).filter((f) => {
+    if (query && !f.faculty_name.toLowerCase().includes(query) && !f.faculty_id.toLowerCase().includes(query)) {
+      return false;
+    }
+    if (statusFilter !== "ALL" && f.status !== statusFilter) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted-text" style="text-align:center;">No faculty match the current filter.</td></tr>`;
+  } else {
+    tbody.innerHTML = filtered
+      .map((f) => {
+        const badgeClass =
+          f.status === "Overloaded"
+            ? "is-danger"
+            : f.status === "High"
+            ? "is-warning"
+            : f.status === "Balanced"
+            ? "is-success"
+            : "";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(f.faculty_name)}</strong><div class="muted-text" style="font-size:0.75rem;">${escapeHtml(f.department)}</div></td>
+            <td>${f.assigned_classes}</td>
+            <td>${f.teaching_hours} hrs</td>
+            <td>${f.max_hours_per_week} hrs (${f.utilization_pct}%)</td>
+            <td><span class="status-badge ${badgeClass}">${escapeHtml(f.status)}</span></td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  renderFacultyWorkloadChart(filtered);
+}
+
+function renderFacultyWorkloadChart(rows) {
+  const canvas = document.getElementById("facultyWorkloadChart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (!rows || rows.length === 0) {
+    drawEmptyCanvasMessage(ctx, w, h, "No faculty workload data to chart.");
+    return;
+  }
+
+  const display = rows.slice(0, 10);
+  const padLeft = 40;
+  const padRight = 16;
+  const padTop = 22;
+  const padBottom = 46;
+  const chartW = w - padLeft - padRight;
+  const chartH = h - padTop - padBottom;
+  const maxHrs = Math.max(...display.map((r) => Math.max(r.teaching_hours, r.max_hours_per_week)), 10);
+
+  ctx.strokeStyle = "#E2E8F0";
+  ctx.fillStyle = "#64748B";
+  ctx.font = "11px Inter, sans-serif";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const val = Math.round((maxHrs / 4) * (4 - i));
+    const y = padTop + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(w - padRight, y);
+    ctx.stroke();
+    ctx.fillText(`${val}h`, padLeft - 6, y + 4);
+  }
+
+  const slotW = chartW / display.length;
+  const barW = Math.min(38, slotW * 0.6);
+  ctx.textAlign = "center";
+
+  display.forEach((r, idx) => {
+    const cx = padLeft + slotW * idx + slotW / 2;
+    const barH = Math.max(2, (r.teaching_hours / maxHrs) * chartH);
+    const y = padTop + chartH - barH;
+    const color =
+      r.status === "Overloaded"
+        ? "#DC2626"
+        : r.status === "High"
+        ? "#D97706"
+        : r.status === "Balanced"
+        ? "#1E3A8A"
+        : "#64748B";
+
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - barW / 2, y, barW, barH);
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillText(String(r.teaching_hours), cx, y - 5);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "10px Inter, sans-serif";
+    const shortName = r.faculty_name.split(" ").slice(-1)[0].slice(0, 9);
+    ctx.fillText(shortName, cx, h - 18);
+  });
+}
+
+function renderRoomAnalyticsSection() {
+  const data = STATE.analyticsData;
+  const tbody = document.getElementById("roomAnalyticsTbody");
+  if (!data || !tbody) return;
+
+  const ra = data.room_analytics;
+  const rooms = ra.rooms || [];
+
+  if (rooms.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="muted-text" style="text-align:center;">No classrooms match the selected filter.</td></tr>`;
+  } else {
+    tbody.innerHTML = rooms
+      .map(
+        (r, idx) => `
+        <tr>
+          <td>#${idx + 1}</td>
+          <td><strong>${escapeHtml(r.room_name)}</strong> (${escapeHtml(r.room_id)})</td>
+          <td>${r.capacity} seats</td>
+          <td>${r.occupied_slots}</td>
+          <td>${r.available_slots}</td>
+          <td>
+            <div class="util-bar-wrap">
+              <div class="util-bar-track"><div class="util-bar-fill" style="width:${Math.min(100, r.utilization_pct)}%"></div></div>
+              <strong>${r.utilization_pct}%</strong>
+            </div>
+          </td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  renderRoomUtilBarChart(rooms);
+  renderRoomSlotsDoughnutChart(ra.occupied_slots_total, ra.available_slots_total, ra.overall_utilization_pct);
+}
+
+function renderRoomUtilBarChart(rooms) {
+  const canvas = document.getElementById("roomUtilBarChart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (!rooms || rooms.length === 0) {
+    drawEmptyCanvasMessage(ctx, w, h, "No classroom data available.");
+    return;
+  }
+
+  const display = rooms.slice(0, 10);
+  const padLeft = 40;
+  const padRight = 16;
+  const padTop = 22;
+  const padBottom = 42;
+  const chartW = w - padLeft - padRight;
+  const chartH = h - padTop - padBottom;
+
+  ctx.strokeStyle = "#E2E8F0";
+  ctx.fillStyle = "#64748B";
+  ctx.font = "11px Inter, sans-serif";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const val = 100 - i * 25;
+    const y = padTop + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(w - padRight, y);
+    ctx.stroke();
+    ctx.fillText(`${val}%`, padLeft - 6, y + 4);
+  }
+
+  const slotW = chartW / display.length;
+  const barW = Math.min(38, slotW * 0.6);
+  ctx.textAlign = "center";
+
+  display.forEach((r, idx) => {
+    const cx = padLeft + slotW * idx + slotW / 2;
+    const barH = Math.max(2, (Math.min(100, r.utilization_pct) / 100) * chartH);
+    const y = padTop + chartH - barH;
+    ctx.fillStyle = r.is_lab ? "#6D28D9" : "#1E3A8A";
+    ctx.fillRect(cx - barW / 2, y, barW, barH);
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillText(`${r.utilization_pct}%`, cx, y - 5);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "10px Inter, sans-serif";
+    ctx.fillText(r.room_id.slice(0, 8), cx, h - 14);
+  });
+}
+
+function renderRoomSlotsDoughnutChart(occupied, available, utilPct) {
+  const canvas = document.getElementById("roomSlotsDoughnutChart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const total = occupied + available;
+  if (total <= 0) {
+    drawEmptyCanvasMessage(ctx, w, h, "No room slots available for this filter.");
+    return;
+  }
+
+  const cx = w * 0.36;
+  const cy = h * 0.5;
+  const radius = Math.min(w * 0.25, h * 0.38);
+  const innerRadius = radius * 0.6;
+  const occAngle = (occupied / total) * Math.PI * 2;
+  const start = -Math.PI / 2;
+
+  // Occupied arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, start, start + occAngle);
+  ctx.arc(cx, cy, innerRadius, start + occAngle, start, true);
+  ctx.closePath();
+  ctx.fillStyle = "#1E3A8A";
+  ctx.fill();
+
+  // Available arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, start + occAngle, start + Math.PI * 2);
+  ctx.arc(cx, cy, innerRadius, start + Math.PI * 2, start + occAngle, true);
+  ctx.closePath();
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "700 18px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`${utilPct}%`, cx, cy + 4);
+  ctx.fillStyle = "#64748B";
+  ctx.font = "11px Inter, sans-serif";
+  ctx.fillText("Occupied", cx, cy + 20);
+
+  // Right-side legend
+  const lx = w * 0.65;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1E3A8A";
+  ctx.fillRect(lx, cy - 26, 12, 12);
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "600 12px Inter, sans-serif";
+  ctx.fillText(`Occupied: ${occupied}`, lx + 18, cy - 16);
+
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fillRect(lx, cy + 4, 12, 12);
+  ctx.fillStyle = "#0F172A";
+  ctx.fillText(`Available: ${available}`, lx + 18, cy + 14);
+}
+
+function renderConflictAnalyticsSection() {
+  const data = STATE.analyticsData;
+  const tbody = document.getElementById("conflictAnalyticsTbody");
+  const badge = document.getElementById("conflictSectionBadge");
+  if (!data || !tbody) return;
+
+  const ca = data.conflict_analytics;
+  if (badge) {
+    badge.className = ca.total_hard_violations === 0 ? "status-badge is-success" : "status-badge is-danger";
+    badge.textContent = `${ca.total_hard_violations} hard violation(s)`;
+  }
+
+  if (!ca.details || ca.details.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted-text" style="text-align:center;color:var(--success-text);">No hard scheduling conflicts detected in the active timetable.</td></tr>`;
+  } else {
+    tbody.innerHTML = ca.details
+      .map(
+        (c) => `
+        <tr>
+          <td><span class="status-badge is-danger">${escapeHtml(c.category)}</span></td>
+          <td>${escapeHtml(c.course)}</td>
+          <td>${escapeHtml(c.faculty)}</td>
+          <td>${escapeHtml(c.classroom)}</td>
+          <td>${escapeHtml(c.day)}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  renderConflictDistributionChart(ca.categories || {});
+}
+
+function renderConflictDistributionChart(categories) {
+  const canvas = document.getElementById("conflictDistributionChart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const labels = ["Faculty", "Room", "Cohort", "Capacity", "Avail.", "Invalid"];
+  const keys = [
+    "Faculty Double-Booking",
+    "Classroom Double-Booking",
+    "Cohort Overlapping",
+    "Room Capacity Violations",
+    "Faculty Availability Violations",
+    "Invalid Assignments"
+  ];
+  const vals = keys.map((k) => categories[k] || 0);
+  const maxVal = Math.max(...vals, 4);
+
+  const padLeft = 36;
+  const padRight = 16;
+  const padTop = 24;
+  const padBottom = 40;
+  const chartW = w - padLeft - padRight;
+  const chartH = h - padTop - padBottom;
+
+  ctx.strokeStyle = "#E2E8F0";
+  ctx.fillStyle = "#64748B";
+  ctx.font = "11px Inter, sans-serif";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round((maxVal / 4) * (4 - i));
+    const y = padTop + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(w - padRight, y);
+    ctx.stroke();
+    ctx.fillText(String(v), padLeft - 6, y + 4);
+  }
+
+  const slotW = chartW / labels.length;
+  const barW = Math.min(42, slotW * 0.55);
+  ctx.textAlign = "center";
+
+  labels.forEach((lbl, idx) => {
+    const cx = padLeft + slotW * idx + slotW / 2;
+    const val = vals[idx];
+    const barH = val > 0 ? Math.max(4, (val / maxVal) * chartH) : 2;
+    const y = padTop + chartH - barH;
+    ctx.fillStyle = val > 0 ? "#DC2626" : "#16A34A";
+    ctx.fillRect(cx - barW / 2, y, barW, barH);
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "600 11px Inter, sans-serif";
+    ctx.fillText(String(val), cx, y - 5);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "10px Inter, sans-serif";
+    ctx.fillText(lbl, cx, h - 14);
+  });
+}
+
+function renderOptimizationPerformanceSection() {
+  const data = STATE.analyticsData;
+  const tbody = document.getElementById("analyticsGreedyVsGaTbody");
+  if (!data || !tbody) return;
+
+  const opt = data.optimization_performance || {};
+  const gvg = opt.greedy_vs_ga || {};
+
+  setText(
+    "optPerfSubtitle",
+    `Active: ${opt.algorithm || "N/A"} | Current Fitness: ${opt.current_fitness ?? "--"} | Initial: ${opt.initial_fitness ?? "--"} | Best: ${opt.best_fitness ?? "--"} | Runtime: ${opt.execution_time_ms !== null && opt.execution_time_ms !== undefined ? opt.execution_time_ms.toFixed(1) + " ms" : "--"}`
+  );
+
+  if (!gvg.available || !gvg.comparison || gvg.comparison.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" class="muted-text" style="text-align:center;">Benchmark results unavailable. Click "Run GA Comparison" to generate actual measurements.</td></tr>`;
+  } else {
+    tbody.innerHTML = gvg.comparison
+      .map(
+        (r) => `
+        <tr>
+          <td>${escapeHtml(r.metric)}</td>
+          <td>${escapeHtml(r.greedy)}</td>
+          <td class="strong-cell">${escapeHtml(r.genetic)}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  // Greedy vs GA Comparison Chart (Chart.js)
+  if (gvg.available && gvg.greedy && gvg.ga_summary) {
+    const used = renderChartJs("analyticsCompareChart", {
+      type: "bar",
+      data: {
+        labels: ["Fitness Score", "Soft Penalties", "Hard Violations"],
+        datasets: [
+          {
+            label: "Greedy Algorithm",
+            data: [gvg.greedy.fitness_score, gvg.greedy.soft_penalties, gvg.greedy.hard_violations],
+            backgroundColor: "#64748B",
+            borderRadius: 4
+          },
+          {
+            label: "Genetic Algorithm",
+            data: [gvg.ga_summary.mean_fitness, gvg.ga_summary.avg_soft_penalties, gvg.ga_summary.avg_hard_violations],
+            backgroundColor: "#1E3A8A",
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: "top" } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+    if (!used) {
+      const c = document.getElementById("analyticsCompareChart");
+      if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, `Greedy: ${gvg.greedy.fitness_score} vs GA: ${gvg.ga_summary.mean_fitness}`);
+    }
+  } else {
+    const c = document.getElementById("analyticsCompareChart");
+    if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, "Run an optimization experiment to view Greedy vs GA comparison.");
+  }
+
+  // GA Convergence Line Chart (Chart.js)
+  const history = opt.convergence_history || [];
+  if (history.length > 0) {
+    const used = renderChartJs("analyticsConvergenceChart", {
+      type: "line",
+      data: {
+        labels: history.map((h) => `Gen ${h.generation}`),
+        datasets: [
+          {
+            label: "Best Fitness",
+            data: history.map((h) => h.best_fitness),
+            borderColor: "#1E3A8A",
+            backgroundColor: "rgba(30, 58, 138, 0.1)",
+            tension: 0.25,
+            fill: true
+          },
+          {
+            label: "Population Avg",
+            data: history.map((h) => h.avg_fitness ?? h.best_fitness),
+            borderColor: "#94A3B8",
+            borderDash: [4, 4],
+            tension: 0.25,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: "top" } },
+        scales: { y: { beginAtZero: true, max: 1000 } }
+      }
+    });
+    if (!used) {
+      const c = document.getElementById("analyticsConvergenceChart");
+      if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, `Converged across ${history.length} checkpoints`);
+    }
+  } else {
+    const c = document.getElementById("analyticsConvergenceChart");
+    if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, "Run Genetic Algorithm to inspect generational convergence.");
+  }
+}
+
+function renderUnscheduledAnalyticsSection() {
+  const data = STATE.analyticsData;
+  const tbody = document.getElementById("unscheduledAnalyticsTbody");
+  if (!data || !tbody) return;
+
+  const ua = data.unscheduled_analytics || { total_unscheduled_sessions: 0, total_scheduled_sessions: 0, courses: [] };
+  const q = STATE.analyticsFilters.unschedSearch;
+  const filtered = (ua.courses || []).filter(
+    (u) => !q || u.course_id.toLowerCase().includes(q) || u.course_name.toLowerCase().includes(q)
+  );
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted-text" style="text-align:center;color:var(--success-text);">Every required course session is successfully scheduled.</td></tr>`;
+  } else {
+    tbody.innerHTML = filtered
+      .map(
+        (u) => `
+        <tr>
+          <td><strong>${escapeHtml(u.course_id)}</strong> — ${escapeHtml(u.course_name)}</td>
+          <td>${escapeHtml(u.faculty_name)}</td>
+          <td>${u.required_capacity} seats</td>
+          <td><span class="status-badge is-danger">${u.missing_sessions} / ${u.required_sessions}</span></td>
+          <td>${escapeHtml(u.reasons.join("; "))}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  const used = renderChartJs("unscheduledChart", {
+    type: "doughnut",
+    data: {
+      labels: ["Scheduled Sessions", "Unscheduled Sessions"],
+      datasets: [
+        {
+          data: [ua.total_scheduled_sessions, ua.total_unscheduled_sessions],
+          backgroundColor: ["#16A34A", "#DC2626"],
+          borderWidth: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      cutout: "62%",
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+  if (!used) {
+    const c = document.getElementById("unscheduledChart");
+    if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, `Scheduled: ${ua.total_scheduled_sessions} | Unscheduled: ${ua.total_unscheduled_sessions}`);
+  }
 }

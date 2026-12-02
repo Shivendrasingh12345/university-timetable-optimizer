@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=3">
+  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=5">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
 
@@ -43,6 +44,10 @@
         <button class="sidebar-link" data-view="timetable" id="navTimetableBtn">
           <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>
           <span>Weekly Timetable</span>
+        </button>
+        <button class="sidebar-link" data-view="analytics" id="navAnalyticsBtn">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 16h14M5 13l3.5-4 3 2.5L16 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Analytics</span>
         </button>
         <button class="sidebar-link" data-view="results" id="navResultsBtn">
           <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16V10M10 16V5M16 16V8" stroke-linecap="round"/></svg>
@@ -308,6 +313,372 @@
 
           <!-- Grouped Perspective View (Faculty-wise / Classroom-wise / Cohort-wise when All selected) -->
           <div id="groupedScheduleContainer" class="grouped-grid hidden"></div>
+        </section>
+
+        <!-- ========================================================
+             VIEW 2B: ADVANCED ANALYTICS DASHBOARD
+             ======================================================== -->
+        <section id="view-analytics" class="page-view" aria-label="Advanced Analytics Dashboard">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title">Advanced Scheduling Analytics</h2>
+              <p class="page-description" id="analyticsSubtitle">Real-time resource utilization, faculty workload, optimization performance, and conflict monitoring.</p>
+            </div>
+            <div class="page-header-actions">
+              <button class="btn btn-primary btn-sm" id="exportAnalyticsPdfBtn">Export PDF Report</button>
+              <select id="exportAnalyticsCsvSelect" class="select-input select-compact" style="width: 210px;" aria-label="Export Analytics CSV">
+                <option value="">Download CSV Report...</option>
+                <option value="faculty-workload">Faculty Workload CSV</option>
+                <option value="room-utilization">Room Utilization CSV</option>
+                <option value="conflicts">Scheduling Conflicts CSV</option>
+                <option value="unscheduled-classes">Unscheduled Classes CSV</option>
+                <option value="optimization-comparison">Optimization Comparison CSV</option>
+              </select>
+              <button class="btn btn-outline btn-sm" id="refreshAnalyticsBtn">Refresh</button>
+            </div>
+          </div>
+
+          <!-- Global Analytics Filters (Existing Dimensions Only) -->
+          <div class="card filter-panel">
+            <div class="filter-grid">
+              <div class="filter-item">
+                <label for="analyticsGlobalDay" class="field-label">Day of Week</label>
+                <select id="analyticsGlobalDay" class="select-input">
+                  <option value="ALL">All Days</option>
+                  <option value="Mon">Monday</option>
+                  <option value="Tue">Tuesday</option>
+                  <option value="Wed">Wednesday</option>
+                  <option value="Thu">Thursday</option>
+                  <option value="Fri">Friday</option>
+                  <option value="Sat">Saturday</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="analyticsGlobalFaculty" class="field-label">Faculty</label>
+                <select id="analyticsGlobalFaculty" class="select-input">
+                  <option value="ALL">All Faculty</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="analyticsGlobalRoom" class="field-label">Classroom</label>
+                <select id="analyticsGlobalRoom" class="select-input">
+                  <option value="ALL">All Classrooms</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="analyticsGlobalCourse" class="field-label">Course</label>
+                <select id="analyticsGlobalCourse" class="select-input">
+                  <option value="ALL">All Courses</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="analyticsGlobalCohort" class="field-label">Student Cohort</label>
+                <select id="analyticsGlobalCohort" class="select-input">
+                  <option value="ALL">All Cohorts</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-footer">
+              <div class="filter-status">
+                <span class="muted-text" id="analyticsAppliedFiltersText">Applied Filters: None (Full Dataset)</span>
+              </div>
+              <button class="btn btn-outline btn-xs" id="resetAnalyticsFiltersBtn">Reset Filters</button>
+            </div>
+          </div>
+
+          <!-- 6 Rich KPI Summary Cards (A–F) -->
+          <div class="analytics-kpi-grid" aria-label="Analytics KPI Summary">
+            <!-- A. Total Scheduled Classes -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Total Scheduled Classes</span>
+                <span class="status-badge is-success" id="akpiCompletionBadge">--%</span>
+              </div>
+              <div class="akpi-main" id="akpiScheduledMain">-- / --</div>
+              <div class="akpi-details">
+                <div><span>Required Sessions</span><strong id="akpiRequiredVal">--</strong></div>
+                <div><span>Scheduled Sessions</span><strong id="akpiScheduledVal">--</strong></div>
+                <div><span>Completion Rate</span><strong id="akpiCompletionVal">--%</strong></div>
+              </div>
+            </div>
+
+            <!-- B. Faculty Workload -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Faculty Workload</span>
+                <span class="status-badge" id="akpiFacultyActiveBadge">-- / -- active</span>
+              </div>
+              <div class="akpi-main" id="akpiAvgWorkload">-- hrs</div>
+              <div class="akpi-details">
+                <div><span>Avg Workload</span><strong id="akpiAvgWorkloadSub">-- hrs/wk</strong></div>
+                <div><span>Highest Load</span><strong id="akpiHighestFac">--</strong></div>
+                <div><span>Lowest Load</span><strong id="akpiLowestFac">--</strong></div>
+              </div>
+            </div>
+
+            <!-- C. Room Utilization -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Room Utilization</span>
+                <span class="status-badge" id="akpiRoomsUsedBadge">-- / -- rooms</span>
+              </div>
+              <div class="akpi-main" id="akpiRoomUtilMain">--%</div>
+              <div class="akpi-details">
+                <div><span>Used Room Slots</span><strong id="akpiUsedSlotsVal">--</strong></div>
+                <div><span>Available Room Slots</span><strong id="akpiAvailSlotsVal">--</strong></div>
+                <div><span>Occupied Classrooms</span><strong id="akpiOccupiedRoomsVal">--</strong></div>
+              </div>
+            </div>
+
+            <!-- D. Scheduling Conflicts -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Scheduling Conflicts</span>
+                <span class="status-badge" id="akpiConflictBadge">--</span>
+              </div>
+              <div class="akpi-main" id="akpiHardTotalMain">--</div>
+              <div class="akpi-details">
+                <div><span>Faculty / Room / Cohort</span><strong id="akpiConflictTriplet">0 / 0 / 0</strong></div>
+                <div><span>Capacity Violations</span><strong id="akpiCapViolVal">0</strong></div>
+                <div><span>Availability Violations</span><strong id="akpiAvailViolVal">0</strong></div>
+              </div>
+            </div>
+
+            <!-- E. Optimization Score -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Optimization Score</span>
+                <span class="status-badge is-success" id="akpiImproveBadge">--</span>
+              </div>
+              <div class="akpi-main" id="akpiFitnessMain">--</div>
+              <div class="akpi-details">
+                <div><span>Best Fitness</span><strong id="akpiBestFitVal">--</strong></div>
+                <div><span>Algorithm</span><strong id="akpiAlgoVal">--</strong></div>
+                <div><span>Generations</span><strong id="akpiGensVal">--</strong></div>
+              </div>
+            </div>
+
+            <!-- F. Unscheduled Classes -->
+            <div class="card analytics-kpi-card">
+              <div class="akpi-top">
+                <span class="akpi-title">Unscheduled Classes</span>
+                <span class="status-badge" id="akpiUnschedBadge">--</span>
+              </div>
+              <div class="akpi-main" id="akpiUnschedMain">--</div>
+              <div class="akpi-details" id="akpiUnschedDetails">
+                <div><span>Status</span><strong>Checking...</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Faculty Workload Analytics -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Faculty Workload Analytics</h3>
+                <p class="card-subtitle">Teaching hours vs weekly limit (Low &lt; 40%, Balanced 40–85%, High 85–100%, Overloaded &gt; 100%).</p>
+              </div>
+              <div class="analytics-controls">
+                <input type="search" id="analyticsFacSearch" class="text-input input-compact" placeholder="Search faculty name...">
+                <select id="analyticsFacStatusFilter" class="select-input select-compact">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Overloaded">Overloaded</option>
+                  <option value="High">High</option>
+                  <option value="Balanced">Balanced</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="analytics-split">
+              <div class="chart-box">
+                <canvas id="facultyWorkloadChart" width="520" height="250"></canvas>
+              </div>
+              <div class="table-responsive">
+                <table class="simple-table">
+                  <thead>
+                    <tr>
+                      <th>Faculty</th>
+                      <th>Assigned Classes</th>
+                      <th>Teaching Hours</th>
+                      <th>Weekly Limit</th>
+                      <th>Workload Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="facultyAnalyticsTbody">
+                    <tr><td colspan="5" class="muted-text" style="text-align:center;">Loading faculty analytics...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Room Utilization Analytics -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Room Utilization Analytics</h3>
+                <p class="card-subtitle">Room Utilization (%) = (Occupied Room Slots / Total Available Room Slots) &times; 100</p>
+              </div>
+              <div class="analytics-controls">
+                <select id="analyticsRoomFilter" class="select-input select-compact">
+                  <option value="ALL">All Classrooms</option>
+                </select>
+                <select id="analyticsDayFilter" class="select-input select-compact">
+                  <option value="ALL">All Days</option>
+                  <option value="Mon">Monday</option>
+                  <option value="Tue">Tuesday</option>
+                  <option value="Wed">Wednesday</option>
+                  <option value="Thu">Thursday</option>
+                  <option value="Fri">Friday</option>
+                  <option value="Sat">Saturday</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="charts-grid" style="margin-bottom: 1.25rem;">
+              <div class="chart-subcard">
+                <h4 class="subcard-title">Classroom Utilization (%)</h4>
+                <div class="chart-box">
+                  <canvas id="roomUtilBarChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+              <div class="chart-subcard">
+                <h4 class="subcard-title">Occupied vs Available Room Slots</h4>
+                <div class="chart-box">
+                  <canvas id="roomSlotsDoughnutChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Classroom</th>
+                    <th>Capacity</th>
+                    <th>Occupied Slots</th>
+                    <th>Available Slots</th>
+                    <th>Utilization (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="roomAnalyticsTbody">
+                  <tr><td colspan="6" class="muted-text" style="text-align:center;">Loading room analytics...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 5: Scheduling Conflict Analytics -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Scheduling Conflict Analytics</h3>
+                <p class="card-subtitle">Breakdown of hard constraint violations across faculty, rooms, cohorts, capacity, and availability.</p>
+              </div>
+              <span class="status-badge" id="conflictSectionBadge">0 hard violations</span>
+            </div>
+
+            <div class="analytics-split">
+              <div class="chart-box">
+                <canvas id="conflictDistributionChart" width="480" height="240"></canvas>
+              </div>
+              <div class="table-responsive">
+                <table class="simple-table">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Affected Course</th>
+                      <th>Faculty</th>
+                      <th>Classroom</th>
+                      <th>Day / Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="conflictAnalyticsTbody">
+                    <tr><td colspan="5" class="muted-text" style="text-align:center;">No scheduling conflicts detected.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 6: Optimization Performance Analytics -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Optimization Performance Analytics</h3>
+                <p class="card-subtitle" id="optPerfSubtitle">Actual measured Greedy vs Genetic Algorithm comparison and generational convergence.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="analyticsRunExpBtn">Run GA Comparison</button>
+            </div>
+
+            <div class="table-responsive" style="margin-bottom: 1.25rem;">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Greedy Algorithm</th>
+                    <th>Genetic Algorithm</th>
+                  </tr>
+                </thead>
+                <tbody id="analyticsGreedyVsGaTbody">
+                  <tr><td colspan="3" class="muted-text" style="text-align:center;">Loading benchmark comparison...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="charts-grid">
+              <div class="chart-subcard">
+                <h4 class="subcard-title">Greedy vs Genetic Algorithm Comparison</h4>
+                <div class="chart-box">
+                  <canvas id="analyticsCompareChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+              <div class="chart-subcard">
+                <h4 class="subcard-title">GA Fitness Convergence Across Generations</h4>
+                <div class="chart-box">
+                  <canvas id="analyticsConvergenceChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 7: Unscheduled Classes Analytics -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Unscheduled Classes Analytics</h3>
+                <p class="card-subtitle">Diagnostic breakdown of any courses with unplaced weekly sessions.</p>
+              </div>
+              <div class="analytics-controls">
+                <input type="search" id="unschedSearchInput" class="text-input input-compact" placeholder="Search course...">
+                <button class="btn btn-outline btn-xs" id="exportUnschedCsvBtn">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="analytics-split">
+              <div class="chart-box">
+                <canvas id="unscheduledChart" width="440" height="220"></canvas>
+              </div>
+              <div class="table-responsive">
+                <table class="simple-table">
+                  <thead>
+                    <tr>
+                      <th>Course</th>
+                      <th>Faculty</th>
+                      <th>Req. Capacity</th>
+                      <th>Missing</th>
+                      <th>Failure Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody id="unscheduledAnalyticsTbody">
+                    <tr><td colspan="5" class="muted-text" style="text-align:center;">All required sessions are scheduled.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- ========================================================
@@ -600,6 +971,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
