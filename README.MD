@@ -142,12 +142,26 @@ python -m scripts.generate_datasets
 python -m scripts.run_experiments
 ```
 
-### Docker
+### Docker & Docker Compose
 
 ```bash
+# Quick start with Docker Compose (recommended)
+cp .env.example .env
+docker compose up --build
+
+# Or build & run standalone container
 docker build -t university-timetable-optimizer .
 docker run -p 8000:8000 university-timetable-optimizer
 ```
+
+### CI/CD, Testing & Deployment Documentation
+
+- **Testing & Coverage Report (32/32 passing, 80.7% core coverage):** [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md)
+- **Production Deployment Guide (Docker + Render Free Tier):** [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
+- **Full REST API Documentation (`/docs`, `/redoc`, `/health`):** [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+- **GitHub Actions Workflows:**
+  - `.github/workflows/ci.yml` — Runs Ruff lint, `pip-audit`, unit & integration tests, coverage reports, Playwright E2E frontend tests, and Docker build + `/health` check on every push and PR.
+  - `.github/workflows/deploy.yml` — Runs pre-deployment tests and triggers Render production deployment via `RENDER_DEPLOY_HOOK_URL` secret on merge to `main`.
 
 ---
 

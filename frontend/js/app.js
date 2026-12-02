@@ -4,9 +4,9 @@
  */
 
 const API_BASE =
-  window.location.port === "8000" || window.location.pathname.startsWith("/static")
-    ? window.location.origin
-    : "http://127.0.0.1:8000";
+  window.location.protocol === "file:"
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 
 const ORDERED_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAY_LABELS = {
