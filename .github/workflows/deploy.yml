@@ -5,6 +5,10 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+env:
+  AI_PROVIDER: none
+  PYTHONPATH: .
+
 jobs:
   verify-before-deploy:
     name: Pre-Deployment Verification Gate
@@ -25,13 +29,15 @@ jobs:
 
       - name: Run full backend test suite
         run: |
-          pytest backend/tests/unit \
+          python -m pytest \
+            backend/tests/unit \
             backend/tests/integration \
             backend/tests/test_baseline.py \
             backend/tests/test_constraints.py \
             backend/tests/test_genetic.py \
             backend/tests/test_optimization_engine.py \
-            backend/tests/test_analytics_api.py -q
+            backend/tests/test_analytics_api.py \
+            backend/tests/test_ai_assistant.py -q
 
   deploy-production:
     name: Trigger Render Production Deploy

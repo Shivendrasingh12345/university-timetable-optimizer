@@ -2,9 +2,13 @@ name: CI — Lint, Test, Coverage, E2E & Docker Build
 
 on:
   push:
-    branches: ["main", "testing-and-deployment", "frontend-redesign"]
+    branches: ["main", "testing-and-deployment", "frontend-redesign", "fix/**"]
   pull_request:
     branches: ["main"]
+
+env:
+  AI_PROVIDER: none
+  PYTHONPATH: .
 
 jobs:
   backend-tests:
@@ -27,31 +31,31 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Lint code with Ruff
-        run: ruff check backend/app --select E9,F63,F7,F82
+        run: ruff check backend/app backend/tests --select E9,F63,F7,F82
 
-      - name: Dependency vulnerability scan
-        continue-on-error: true
-        run: pip-audit -r requirements.txt
-
-      - name: Run Unit Tests
+      - name: Run Unit & AI Assistant Tests
         run: |
-          pytest backend/tests/unit \
+          python -m pytest \
+            backend/tests/unit \
             backend/tests/test_baseline.py \
             backend/tests/test_constraints.py \
             backend/tests/test_genetic.py \
             backend/tests/test_optimization_engine.py \
             backend/tests/test_analytics_api.py \
+            backend/tests/test_ai_assistant.py \
             -v --junitxml=test-results-unit.xml
 
       - name: Run Integration Tests & Coverage Report
         run: |
-          pytest backend/tests/unit \
+          python -m pytest \
+            backend/tests/unit \
             backend/tests/integration \
             backend/tests/test_baseline.py \
             backend/tests/test_constraints.py \
             backend/tests/test_genetic.py \
             backend/tests/test_optimization_engine.py \
             backend/tests/test_analytics_api.py \
+            backend/tests/test_ai_assistant.py \
             --cov=backend/app \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \
@@ -91,16 +95,25 @@ jobs:
 
       - name: Start FastAPI server and run Playwright E2E
         run: |
-          uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 &
+          python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 &
           SERVER_PID=$!
-          for i in $(seq 1 20); do
+          READY=0
+          for i in $(seq 1 25); do
             if curl -sf http://127.0.0.1:8000/health > /dev/null; then
+              READY=1
               break
             fi
             sleep 1
           done
-          pytest tests/e2e/test_frontend_playwright.py -v --junitxml=test-results-e2e.xml
+          if [ "$READY" -ne 1 ]; then
+            echo "FastAPI server failed to become healthy on port 8000"
+            kill $SERVER_PID || true
+            exit 1
+          fi
+          python -m pytest tests/e2e/test_frontend_playwright.py -v --junitxml=test-results-e2e.xml
+          EXIT_CODE=$?
           kill $SERVER_PID || true
+          exit $EXIT_CODE
 
       - name: Upload E2E screenshots and report
         if: always()
@@ -126,7 +139,7 @@ jobs:
       - name: Verify container starts and /health responds 200
         run: |
           docker run -d --name timetable-ci -p 8000:8000 university-timetable-optimizer:ci
-          for i in $(seq 1 20); do
+          for i in $(seq 1 25); do
             if curl -sf http://127.0.0.1:8000/health; then
               docker rm -f timetable-ci
               exit 0

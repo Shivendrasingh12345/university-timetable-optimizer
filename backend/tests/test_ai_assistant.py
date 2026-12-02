@@ -105,3 +105,57 @@ def test_diagnostics_structure_and_no_secret_leakage():
     ):
         assert key in diag
     assert "api_key" not in str(diag).lower() or "missing_api_key" in str(diag).lower()
+
+
+def test_mocked_external_llm_provider_and_error_reporting(monkeypatch):
+    """Verify external Gemini/OpenAI provider handling with mocks (no paid API keys required in CI)."""
+    import io
+    import json
+    import urllib.error
+    from unittest.mock import patch
+    from backend.app.services.ai_assistant import _call_external_llm_router
+
+    # 1. Missing API key reports explicit error (not silent)
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    parsed, status, fb = _call_external_llm_router("Show Monday timetable", "")
+    assert parsed is None
+    assert "missing_api_key" in status
+    assert fb == "missing_gemini_api_key"
+
+    # 2. Mocked HTTP 401 Invalid API Key
+    monkeypatch.setenv("AI_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-invalid-key")
+    http_401 = urllib.error.HTTPError("https://api.openai.com", 401, "Unauthorized", {}, io.BytesIO(b""))
+    with patch("urllib.request.urlopen", side_effect=http_401):
+        parsed, status, fb = _call_external_llm_router("Show Monday timetable", "")
+        assert parsed is None
+        assert "invalid_api_key" in status
+        assert fb == "openai_auth_error"
+
+    # 3. Mocked HTTP 429 Quota Exhausted
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-quota-key")
+    http_429 = urllib.error.HTTPError("https://generativelanguage.googleapis.com", 429, "Too Many Requests", {}, io.BytesIO(b""))
+    with patch("urllib.request.urlopen", side_effect=http_429):
+        parsed, status, fb = _call_external_llm_router("Show Monday timetable", "")
+        assert parsed is None
+        assert "quota_exhausted" in status
+        assert fb == "gemini_quota_exceeded"
+
+    # 4. Mocked Successful Gemini JSON Response
+    class _FakeResp:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self):
+            return json.dumps({
+                "candidates": [{"content": {"parts": [{"text": json.dumps({"intent": "conflicts"})}]}}]
+            }).encode("utf-8")
+
+    with patch("urllib.request.urlopen", return_value=_FakeResp()):
+        parsed, status, fb = _call_external_llm_router("Any conflicts?", "")
+        assert parsed == {"intent": "conflicts"}
+        assert "connected (gemini:" in status
+        assert fb is None
