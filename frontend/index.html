@@ -3,493 +3,455 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UniOptima V2 - University Timetable Optimizer | SC05 M2</title>
-  <meta name="description" content="Product V2 University Timetable Optimizer with Multi-Objective Genetic Algorithm, Faculty/Room/Cohort views, Conflict Detection, and M2 Benchmark Analytics.">
+  <title>UniOptima — University Timetable Optimizer</title>
+  <meta name="description" content="Generate and manage university timetables easily with UniOptima.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 </head>
 <body>
 
-  <!-- App Header -->
+  <!-- Top Navigation Bar -->
   <header class="app-header">
-    <div class="brand-section">
-      <img src="assets/logo.svg" alt="UniOptima Logo" class="brand-logo" id="appLogo">
-      <div>
-        <span class="brand-title">UniOptima</span>
-        <span class="brand-badge">SC05 M2 &bull; V2</span>
-      </div>
-    </div>
+    <div class="header-inner">
+      <a href="#home" class="brand" id="brandHomeLink" aria-label="UniOptima Home">
+        <img src="assets/logo.svg" alt="UniOptima Logo" class="brand-logo">
+        <span class="brand-name">UniOptima</span>
+      </a>
 
-    <!-- View Navigation Tabs -->
-    <nav class="nav-tabs" aria-label="Main Navigation">
-      <button class="tab-btn active" data-view="timetable" id="tabTimetableBtn">
-        <span>📅</span> Timetable Studio
-      </button>
-      <button class="tab-btn" data-view="comparison" id="tabComparisonBtn">
-        <span>⚔️</span> Benchmark &amp; Experiments
-      </button>
-      <button class="tab-btn" data-view="dataset" id="tabDatasetBtn">
-        <span>📁</span> Dataset &amp; Validation
-      </button>
-    </nav>
-
-    <!-- Header Actions & Connectivity Status -->
-    <div class="header-actions">
-      <div class="dataset-switcher" title="Active Benchmark Dataset">
-        <label for="datasetSelect" class="sr-only">Dataset</label>
-        <select id="datasetSelect" class="select-control select-compact">
-          <option value="default">Default (Small)</option>
-          <option value="small">Small Dataset</option>
-          <option value="medium">Medium Dataset</option>
-          <option value="large">Large Dataset</option>
-        </select>
-      </div>
-      <div class="status-indicator" title="Backend API status">
-        <span class="pulse-dot" id="connectionStatusDot"></span>
-        <span id="connectionStatusText">Connecting...</span>
-      </div>
-      <button class="btn btn-outline" id="exportCsvBtn" title="Download generated timetable as CSV">
-        <span>📥</span> Download CSV
-      </button>
+      <nav class="main-nav" aria-label="Main Navigation">
+        <button class="nav-link active" data-view="home" id="navHomeBtn">Home</button>
+        <button class="nav-link" data-view="timetable" id="navTimetableBtn">Timetable</button>
+        <button class="nav-link" data-view="results" id="navResultsBtn">Optimization Results</button>
+        <button class="nav-link" data-view="dataset" id="navDatasetBtn">Dataset &amp; Validation</button>
+      </nav>
     </div>
   </header>
 
-  <!-- Main Content Layout -->
-  <main class="app-container">
+  <!-- Main Content -->
+  <main class="app-main">
 
-    <!-- Error / Alert Toast Banner -->
+    <!-- Global Alert Banner (errors / notifications) -->
     <div id="apiAlertBanner" class="alert-banner hidden" role="alert">
       <span id="apiAlertText"></span>
-      <button id="dismissAlertBtn" class="btn-icon" aria-label="Dismiss alert">✕</button>
+      <button id="dismissAlertBtn" class="alert-close" aria-label="Dismiss message">&times;</button>
     </div>
 
-    <!-- Step 5 Dashboard Overview & Quick-Start Guide -->
-    <section class="panel" style="margin-bottom: 1rem; padding: 1rem 1.25rem;" aria-label="Dashboard Overview">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+    <!-- ============================================================
+         PAGE 1: HOME
+         ============================================================ -->
+    <section id="view-home" class="page-view active" aria-label="Home">
+      <div class="home-wrapper">
+        <div class="home-hero-card">
+          <div class="home-brand-mark">
+            <img src="assets/logo.svg" alt="UniOptima" class="home-logo">
+            <span class="home-app-name">UniOptima</span>
+          </div>
+
+          <h1 class="home-heading">University Timetable Optimizer</h1>
+          <p class="home-subtitle">Generate and manage university timetables easily.</p>
+
+          <div class="home-dataset-box">
+            <label for="homeDatasetSelect" class="field-label">Select Dataset</label>
+            <select id="homeDatasetSelect" class="select-input">
+              <option value="default">Default (Small)</option>
+              <option value="small">Small Dataset</option>
+              <option value="medium">Medium Dataset</option>
+              <option value="large">Large Dataset</option>
+            </select>
+          </div>
+
+          <div class="home-actions">
+            <button class="btn btn-secondary" id="homeRunGreedyBtn">
+              Generate Timetable (Greedy)
+            </button>
+            <button class="btn btn-primary" id="homeRunGaBtn">
+              Optimize Timetable (Genetic Algorithm)
+            </button>
+            <button class="btn btn-outline" id="homeViewTimetableBtn">
+              View Timetable
+            </button>
+          </div>
+
+          <div class="home-summary" aria-label="Dataset Summary">
+            <div class="summary-item">
+              <span class="summary-value" id="homeStatCourses">--</span>
+              <span class="summary-label">Courses</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-value" id="homeStatFaculty">--</span>
+              <span class="summary-label">Faculty</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-value" id="homeStatRooms">--</span>
+              <span class="summary-label">Rooms</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-value" id="homeStatCohorts">--</span>
+              <span class="summary-label">Cohorts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE 2: TIMETABLE
+         ============================================================ -->
+    <section id="view-timetable" class="page-view" aria-label="Timetable">
+      <div class="page-header">
         <div>
-          <h1 style="font-size: 1.15rem; margin: 0 0 0.25rem 0;">University Timetable Optimizer (UniOptima)</h1>
-          <p style="margin: 0; font-size: 0.88rem; opacity: 0.85;">
-            Automated academic scheduling using a deterministic <strong>Greedy Baseline Scheduler</strong> (fast clash-free MCVF heuristic)
-            and a <strong>Multi-Objective Genetic Algorithm</strong> (conflict-guided repair + soft quality optimization).
-          </p>
+          <h2 class="page-title">Weekly Timetable</h2>
+          <p class="page-description" id="timetableSubtitle">Showing scheduled classes from Monday to Friday.</p>
         </div>
-        <div style="font-size: 0.82rem; opacity: 0.9;">
-          <strong>How to use:</strong>
-          1) Pick a dataset (or upload CSVs in <em>Dataset &amp; Validation</em>) &rarr;
-          2) Run <em>Greedy</em>, <em>GA</em>, or <em>Compare</em> &rarr;
-          3) Inspect Master/Faculty/Room/Cohort views, conflicts &amp; export CSV.
-        </div>
-      </div>
-    </section>
-
-    <!-- Project Statistics Strip -->
-    <section class="project-stats-strip" aria-label="Project Dataset Statistics">
-      <div class="mini-stat">
-        <span class="mini-label">Active Dataset</span>
-        <strong id="statDatasetName">Default</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Courses</span>
-        <strong id="statCourses">--</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Required Sessions</span>
-        <strong id="statSessions">--</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Cohorts</span>
-        <strong id="statCohorts">--</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Faculty</span>
-        <strong id="statFaculty">--</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Rooms &amp; Labs</span>
-        <strong id="statRooms">--</strong>
-      </div>
-      <div class="mini-stat">
-        <span class="mini-label">Timeslots</span>
-        <strong id="statSlots">--</strong>
-      </div>
-    </section>
-
-    <!-- Hero Metric Cards Row -->
-    <section class="hero-stats-grid" aria-label="Schedule Performance Metrics">
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-title">Fitness Score</span>
-          <span class="stat-icon">🎯</span>
-        </div>
-        <div class="stat-value">
-          <span id="heroFitnessVal">--</span>
-          <span class="stat-unit">/ 1000</span>
-        </div>
-        <div class="stat-footer">Multi-objective optimization score</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-title">Hard Conflicts</span>
-          <span class="stat-icon">⚠️</span>
-        </div>
-        <div class="stat-value">
-          <span id="heroHardVal">--</span>
-          <span class="stat-unit">violations</span>
-        </div>
-        <div class="stat-footer" id="heroConflictStatusText">Checking feasibility...</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-title">Soft Penalties</span>
-          <span class="stat-icon">📉</span>
-        </div>
-        <div class="stat-value">
-          <span id="heroSoftVal">--</span>
-          <span class="stat-unit" id="heroSoftCountUnit">pts</span>
-        </div>
-        <div class="stat-footer">Gaps, workload balance &amp; room fit</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-title">Execution Time</span>
-          <span class="stat-icon">⚡</span>
-        </div>
-        <div class="stat-value">
-          <span id="heroTimeVal">-- ms</span>
-        </div>
-        <div class="stat-footer">Backend solver latency</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-title">Room Utilization</span>
-          <span class="stat-icon">🏛️</span>
-        </div>
-        <div class="stat-value">
-          <span id="heroUtilVal">-- %</span>
-        </div>
-        <div class="stat-footer">Seat capacity efficiency</div>
-      </div>
-    </section>
-
-    <!-- Conflict-Free Status & Action Control Bar -->
-    <section class="control-bar" aria-label="Algorithm Controls">
-      <div class="control-group-left">
-        <button class="btn btn-secondary" id="runBaselineBtn">
-          <span>⚙️</span> Generate Timetable
-        </button>
-        <button class="btn btn-primary btn-glow" id="runGeneticBtn">
-          <span>🧬</span> Optimize Timetable using GA
-        </button>
-        <button class="btn btn-outline" id="toggleTuneBtn">
-          <span>🎛️</span> GA Parameters
-        </button>
-      </div>
-
-      <div class="control-group-right">
-        <div class="conflict-status-pill" id="conflictStatusBanner">
-          <span id="conflictStatusBadgeText">Pending schedule...</span>
-        </div>
-        <button class="btn btn-secondary" id="viewViolationsBtn">
-          <span>🔍</span> Conflict Report (<span id="violationCountBadge">0</span>)
-        </button>
-      </div>
-    </section>
-
-    <!-- Genetic Algorithm Parameter Tuning Drawer -->
-    <section class="params-box" id="tuningDrawer" aria-label="GA Parameter Tuning">
-      <div class="param-item">
-        <label for="popSizeInput">
-          <span>Population Size</span>
-          <strong id="popSizeVal">50</strong>
-        </label>
-        <input type="range" id="popSizeInput" min="20" max="150" value="50" step="10">
-      </div>
-
-      <div class="param-item">
-        <label for="gensInput">
-          <span>Generations</span>
-          <strong id="gensVal">100</strong>
-        </label>
-        <input type="range" id="gensInput" min="50" max="300" value="100" step="25">
-      </div>
-
-      <div class="param-item">
-        <label for="mutRateInput">
-          <span>Mutation Rate</span>
-          <strong id="mutRateVal">0.05</strong>
-        </label>
-        <input type="range" id="mutRateInput" min="0.01" max="0.25" value="0.05" step="0.01">
-      </div>
-
-      <div class="param-item">
-        <label for="crossRateInput">
-          <span>Crossover Rate</span>
-          <strong id="crossRateVal">0.80</strong>
-        </label>
-        <input type="range" id="crossRateInput" min="0.50" max="0.95" value="0.80" step="0.05">
-      </div>
-
-      <div class="param-item">
-        <label for="seedInput">
-          <span>Random Seed (optional)</span>
-          <strong id="seedValLabel">42</strong>
-        </label>
-        <input type="number" id="seedInput" class="select-control" value="42" placeholder="Leave blank for random">
-      </div>
-    </section>
-
-    <!-- Tab View 1: Timetable Studio -->
-    <div id="timetable-view-container" class="view-panel active">
-      <!-- Timetable Perspective Switcher -->
-      <div class="perspective-bar">
-        <div class="perspective-pills" role="tablist" aria-label="Timetable View Perspectives">
-          <button class="perspective-btn active" data-mode="master" id="modeMasterBtn">Master Timetable</button>
-          <button class="perspective-btn" data-mode="cohort" id="modeCohortBtn">Cohort-wise Timetable</button>
-          <button class="perspective-btn" data-mode="faculty" id="modeFacultyBtn">Faculty-wise Timetable</button>
-          <button class="perspective-btn" data-mode="room" id="modeRoomBtn">Room-wise Timetable</button>
-        </div>
-
-        <div class="view-stats" id="activeScheduleBadge">
-          <span class="badge-dot"></span>
-          <span id="activeAlgoLabel">Initializing scheduler...</span>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary btn-sm" id="ttRunGreedyBtn">Generate (Greedy)</button>
+          <button class="btn btn-primary btn-sm" id="ttRunGaBtn">Optimize (GA)</button>
+          <button class="btn btn-outline btn-sm" id="exportCsvBtn">Download CSV</button>
         </div>
       </div>
 
-      <!-- Entity Filters -->
-      <div class="view-toolbar">
-        <div class="filter-group" id="cohortFilterGroup">
-          <label for="cohortFilter" class="filter-label">Cohort:</label>
-          <select id="cohortFilter" class="select-control">
-            <option value="ALL">All Cohorts</option>
-          </select>
-        </div>
-
-        <div class="filter-group" id="roomFilterGroup">
-          <label for="roomFilter" class="filter-label">Room:</label>
-          <select id="roomFilter" class="select-control">
-            <option value="ALL">All Rooms</option>
-          </select>
-        </div>
-
-        <div class="filter-group" id="facultyFilterGroup">
-          <label for="facultyFilter" class="filter-label">Faculty:</label>
-          <select id="facultyFilter" class="select-control">
-            <option value="ALL">All Faculty</option>
-          </select>
-        </div>
-
-        <div class="toolbar-spacer"></div>
-        <div class="session-summary-chip" id="filteredSessionsCount">0 sessions displayed</div>
-      </div>
-
-      <!-- Weekly Timetable Matrix (Master or Filtered Entity) -->
-      <div class="timetable-grid-wrapper" id="matrixGridWrapper">
-        <table class="timetable-table" id="timetableGrid">
-          <thead>
-            <tr>
-              <th class="time-col-header">Timeslot</th>
-              <th>Monday</th>
-              <th>Tuesday</th>
-              <th>Wednesday</th>
-              <th>Thursday</th>
-              <th>Friday</th>
-            </tr>
-          </thead>
-          <tbody id="timetableBody"></tbody>
-        </table>
-      </div>
-
-      <!-- Grouped Perspective Container (Faculty-wise / Room-wise / Cohort-wise Cards) -->
-      <div id="groupedPerspectiveContainer" class="grouped-grid hidden"></div>
-
-      <!-- Multi-Objective & Conflict Detection Panel -->
-      <section class="insights-grid" aria-label="Multi-Objective Breakdown & Conflict Detection">
-        <div class="insight-card">
-          <div class="insight-header">
-            <h3>Multi-Objective Penalty Breakdown</h3>
-            <span class="insight-sub">Lower penalty = higher schedule quality</span>
+      <!-- Filters Card -->
+      <div class="card filter-bar">
+        <div class="filter-fields">
+          <div class="filter-field">
+            <label for="cohortFilter" class="field-label">Cohort</label>
+            <select id="cohortFilter" class="select-input">
+              <option value="ALL">All Cohorts</option>
+            </select>
           </div>
-          <div id="objectiveBreakdownBars" class="objective-bars"></div>
-        </div>
 
-        <div class="insight-card">
-          <div class="insight-header">
-            <h3>Conflict Detection Summary</h3>
-            <span id="conflictSummaryPill" class="insight-pill">--</span>
+          <div class="filter-field">
+            <label for="facultyFilter" class="field-label">Faculty</label>
+            <select id="facultyFilter" class="select-input">
+              <option value="ALL">All Faculty</option>
+            </select>
           </div>
-          <div id="inlineConflictList" class="inline-conflict-list"></div>
-        </div>
-      </section>
-    </div>
 
-    <!-- Tab View 2: Algorithm Benchmark & M2 Experiments -->
-    <div id="comparison-view-container" class="view-panel">
-      <div class="benchmark-header-card">
-        <div class="benchmark-info">
-          <h2>Algorithm Benchmark: Greedy Baseline vs Multi-Objective GA</h2>
-          <p>Run a live head-to-head comparison on the active dataset and inspect generational convergence.</p>
-        </div>
-        <button id="runBenchmarkBtn" class="btn btn-primary btn-glow">
-          <span>⚡</span> Run Comparative Benchmark
-        </button>
-      </div>
-
-      <div class="comparison-grid">
-        <div class="algorithm-card baseline-card">
-          <div class="algo-pill baseline-pill">Deterministic Heuristic</div>
-          <h3>Greedy Baseline</h3>
-          <p class="algo-desc">Orders sessions by constraint degree and greedily assigns the first feasible slot.</p>
-          <div class="metrics-list">
-            <div class="metric-row"><span>Fitness Score</span><strong id="baseFitVal">--</strong></div>
-            <div class="metric-row"><span>Hard Violations</span><strong id="baseHardVal" class="conflict-val">--</strong></div>
-            <div class="metric-row"><span>Soft Penalty Score</span><strong id="baseSoftVal">--</strong></div>
-            <div class="metric-row"><span>Execution Time</span><strong id="baseTimeVal">-- ms</strong></div>
-            <div class="metric-row"><span>Room Utilization</span><strong id="baseUtilVal">-- %</strong></div>
+          <div class="filter-field">
+            <label for="roomFilter" class="field-label">Room</label>
+            <select id="roomFilter" class="select-input">
+              <option value="ALL">All Rooms</option>
+            </select>
           </div>
         </div>
 
-        <div class="algorithm-card genetic-card">
-          <div class="algo-pill genetic-pill">Multi-Objective Metaheuristic</div>
-          <h3>Genetic Algorithm (M2)</h3>
-          <p class="algo-desc">Evolves conflict-free schedules balancing faculty load, gaps, room capacity, and slot spread.</p>
-          <div class="metrics-list">
-            <div class="metric-row"><span>Fitness Score</span><strong id="gaFitVal" class="highlight-val">--</strong></div>
-            <div class="metric-row"><span>Hard Violations</span><strong id="gaHardVal" class="success-val">--</strong></div>
-            <div class="metric-row"><span>Soft Penalty Score</span><strong id="gaSoftVal">--</strong></div>
-            <div class="metric-row"><span>Execution Time</span><strong id="gaTimeVal">-- ms</strong></div>
-            <div class="metric-row"><span>Room Utilization</span><strong id="gaUtilVal">-- %</strong></div>
-          </div>
+        <div class="filter-meta">
+          <span class="status-badge" id="ttStatusBadge">Ready</span>
+          <span class="session-count" id="filteredSessionsCount">0 classes</span>
+          <button class="btn-link hidden" id="resetFiltersBtn">Reset filters</button>
         </div>
       </div>
 
-      <!-- Convergence Canvas Chart -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <div>
-            <h3>Genetic Algorithm Fitness Convergence</h3>
-            <p>Generational progression of Best Fitness vs Average Population Fitness</p>
-          </div>
-          <div class="chart-legend">
-            <span class="legend-item"><span class="legend-color best-color"></span> Best Fitness</span>
-            <span class="legend-item"><span class="legend-color avg-color"></span> Population Avg</span>
-          </div>
-        </div>
-        <div class="canvas-container">
-          <canvas id="convergenceCanvas" width="900" height="260"></canvas>
-        </div>
-      </div>
-
-      <!-- M2 Saved Experiment Results Table -->
-      <div class="chart-card" style="margin-top: 1.5rem;">
-        <div class="chart-header">
-          <div>
-            <h3>M2 Hyperparameter Experiment Summary (Small / Medium / Large)</h3>
-            <p>Reproducible grid benchmark across 81 GA configurations per dataset size (Seed = 42)</p>
-          </div>
-          <button class="btn btn-outline" id="refreshExperimentsBtn">↻ Refresh Results</button>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table">
+      <!-- Weekly Schedule Grid -->
+      <div class="card timetable-card">
+        <div class="timetable-scroll">
+          <table class="timetable-table" id="timetableGrid">
             <thead>
               <tr>
-                <th>Dataset</th>
-                <th>Method</th>
-                <th>Pop</th>
-                <th>Gens</th>
-                <th>Mut</th>
-                <th>Cross</th>
-                <th>Fitness</th>
-                <th>Hard</th>
-                <th>Soft</th>
-                <th>Runtime (ms)</th>
+                <th class="col-time">Time Slot</th>
+                <th>Monday</th>
+                <th>Tuesday</th>
+                <th>Wednesday</th>
+                <th>Thursday</th>
+                <th>Friday</th>
               </tr>
             </thead>
-            <tbody id="experimentComparisonTbody">
-              <tr><td colspan="10" style="text-align:center;color:var(--text-muted);">Loading experiment results...</td></tr>
+            <tbody id="timetableBody">
+              <tr>
+                <td colspan="6" class="empty-table-msg">Loading timetable...</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Tab View 3: Dataset Explorer & CSV Upload Validator -->
-    <div id="dataset-view-container" class="view-panel">
-      <div class="benchmark-header-card">
-        <div class="benchmark-info">
-          <h2>Dataset Explorer &amp; CSV Validation</h2>
-          <p>Switch between Small, Medium, and Large benchmark datasets or upload custom CSVs for instant constraint validation.</p>
+    <!-- ============================================================
+         PAGE 3: OPTIMIZATION RESULTS
+         ============================================================ -->
+    <section id="view-results" class="page-view" aria-label="Optimization Results">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Optimization Results</h2>
+          <p class="page-description" id="resultsSubtitle">Performance metrics from the latest schedule run.</p>
         </div>
-        <button id="toggleUploadCardBtn" class="btn btn-secondary">📤 Upload Custom CSV Dataset</button>
+        <div class="page-header-actions">
+          <button class="btn btn-outline btn-sm" id="toggleGaSettingsBtn">Algorithm Settings</button>
+          <button class="btn btn-primary btn-sm" id="runCompareBtn">Compare Greedy vs Genetic Algorithm</button>
+        </div>
       </div>
 
-      <!-- Upload Custom CSV Panel -->
-      <div id="uploadCsvPanel" class="chart-card hidden" style="margin-bottom: 1.5rem;">
-        <h3 style="margin-bottom: 0.5rem;">Upload Custom Timetable CSV Files</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-          Provide all 5 standardized CSV files. The backend validates schema, faculty hours, room capacities, lab matches, and slot availability before activating.
+      <!-- Collapsible GA Settings -->
+      <div id="gaSettingsPanel" class="card settings-panel hidden">
+        <div class="settings-header">
+          <h3 class="card-title">Genetic Algorithm Settings</h3>
+          <button class="btn btn-primary btn-sm" id="applyGaRunBtn">Run with Settings</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label for="popSizeInput" class="field-label">Population Size: <strong id="popSizeVal">50</strong></label>
+            <input type="range" id="popSizeInput" min="20" max="150" value="50" step="10">
+          </div>
+          <div class="setting-item">
+            <label for="gensInput" class="field-label">Generations: <strong id="gensVal">100</strong></label>
+            <input type="range" id="gensInput" min="50" max="300" value="100" step="25">
+          </div>
+          <div class="setting-item">
+            <label for="mutRateInput" class="field-label">Mutation Rate: <strong id="mutRateVal">0.05</strong></label>
+            <input type="range" id="mutRateInput" min="0.01" max="0.25" value="0.05" step="0.01">
+          </div>
+          <div class="setting-item">
+            <label for="crossRateInput" class="field-label">Crossover Rate: <strong id="crossRateVal">0.80</strong></label>
+            <input type="range" id="crossRateInput" min="0.50" max="0.95" value="0.80" step="0.05">
+          </div>
+          <div class="setting-item">
+            <label for="seedInput" class="field-label">Random Seed</label>
+            <input type="number" id="seedInput" class="text-input" value="42" placeholder="Optional">
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Metrics Row -->
+      <div class="metrics-grid" aria-label="Schedule Metrics">
+        <div class="card metric-card">
+          <span class="metric-label">Fitness Score</span>
+          <div class="metric-value"><span id="resFitnessVal">--</span> <span class="metric-unit">/ 1000</span></div>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Hard Conflicts</span>
+          <div class="metric-value" id="resHardVal">--</div>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Soft Penalties</span>
+          <div class="metric-value"><span id="resSoftVal">--</span> <span class="metric-unit">pts</span></div>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Execution Time</span>
+          <div class="metric-value" id="resTimeVal">--</div>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Room Utilization</span>
+          <div class="metric-value" id="resUtilVal">--</div>
+        </div>
+      </div>
+
+      <!-- Greedy vs Genetic Algorithm Comparison -->
+      <div class="card section-card">
+        <div class="section-card-header">
+          <div>
+            <h3 class="card-title">Greedy vs Genetic Algorithm Comparison</h3>
+            <p class="card-subtitle" id="compareSummaryText">Run a comparison on the active dataset to see side-by-side results.</p>
+          </div>
+          <span class="status-badge hidden" id="compareWinnerBadge"></span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="simple-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Greedy Algorithm</th>
+                <th>Genetic Algorithm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Fitness Score</td>
+                <td id="cmpBaseFit">--</td>
+                <td id="cmpGaFit" class="strong-cell">--</td>
+              </tr>
+              <tr>
+                <td>Hard Conflicts</td>
+                <td id="cmpBaseHard">--</td>
+                <td id="cmpGaHard">--</td>
+              </tr>
+              <tr>
+                <td>Soft Penalties</td>
+                <td id="cmpBaseSoft">--</td>
+                <td id="cmpGaSoft">--</td>
+              </tr>
+              <tr>
+                <td>Execution Time</td>
+                <td id="cmpBaseTime">--</td>
+                <td id="cmpGaTime">--</td>
+              </tr>
+              <tr>
+                <td>Room Utilization</td>
+                <td id="cmpBaseUtil">--</td>
+                <td id="cmpGaUtil">--</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Simple Charts Grid -->
+      <div class="charts-grid">
+        <div class="card section-card">
+          <div class="section-card-header">
+            <div>
+              <h3 class="card-title">Fitness Comparison</h3>
+              <p class="card-subtitle">Higher score indicates a better timetable (max 1000).</p>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="comparisonBarCanvas" width="460" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-card-header">
+            <div>
+              <h3 class="card-title">Genetic Algorithm Progress</h3>
+              <p class="card-subtitle">Best and average fitness across generations.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot dot-primary"></span>Best</span>
+              <span class="legend-item"><span class="legend-dot dot-muted"></span>Average</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="convergenceCanvas" width="460" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Constraint Violations List (actual backend violations) -->
+      <div class="card section-card">
+        <div class="section-card-header">
+          <div>
+            <h3 class="card-title">Constraint Details</h3>
+            <p class="card-subtitle">Hard conflicts and soft penalties detected in the current schedule.</p>
+          </div>
+          <span class="status-badge" id="resultsViolationBadge">0 issues</span>
+        </div>
+        <div id="resultsViolationsList" class="violations-list">
+          <p class="muted-text">Run a schedule to view constraint details.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE 4: DATASET & VALIDATION
+         ============================================================ -->
+    <section id="view-dataset" class="page-view" aria-label="Dataset and Validation">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Dataset &amp; Validation</h2>
+          <p class="page-description">Switch built-in datasets or upload your own CSV files.</p>
+        </div>
+      </div>
+
+      <!-- Dataset Selector & Validation Status -->
+      <div class="card section-card">
+        <div class="dataset-top-row">
+          <div class="dataset-select-group">
+            <label for="datasetPageSelect" class="field-label">Active Dataset</label>
+            <select id="datasetPageSelect" class="select-input">
+              <option value="default">Default (Small)</option>
+              <option value="small">Small Dataset</option>
+              <option value="medium">Medium Dataset</option>
+              <option value="large">Large Dataset</option>
+            </select>
+          </div>
+
+          <div class="validation-status-box">
+            <span class="field-label">Validation Status</span>
+            <span class="status-badge" id="datasetValidationBadge">Checking...</span>
+          </div>
+        </div>
+
+        <div id="datasetValidationErrors" class="validation-errors hidden"></div>
+      </div>
+
+      <!-- CSV Upload Card -->
+      <div class="card section-card">
+        <h3 class="card-title">Upload Custom CSV Files</h3>
+        <p class="card-subtitle">
+          Upload all 5 CSV files below. The system will validate rooms, faculty availability, capacities, and timeslots before loading.
         </p>
-        <form id="datasetUploadForm" class="upload-grid">
-          <label class="upload-field"><span>cohorts.csv</span><input type="file" name="cohorts" accept=".csv" required></label>
-          <label class="upload-field"><span>rooms.csv</span><input type="file" name="rooms" accept=".csv" required></label>
-          <label class="upload-field"><span>faculty.csv</span><input type="file" name="faculty" accept=".csv" required></label>
-          <label class="upload-field"><span>timeslots.csv</span><input type="file" name="timeslots" accept=".csv" required></label>
-          <label class="upload-field"><span>courses.csv</span><input type="file" name="courses" accept=".csv" required></label>
-          <div class="upload-actions">
+
+        <form id="datasetUploadForm" class="upload-form">
+          <div class="upload-grid">
+            <label class="upload-item">
+              <span class="upload-filename">cohorts.csv</span>
+              <span class="upload-hint">Student groups and class sizes</span>
+              <input type="file" name="cohorts" accept=".csv" required>
+            </label>
+
+            <label class="upload-item">
+              <span class="upload-filename">rooms.csv</span>
+              <span class="upload-hint">Classrooms, labs, and seat capacities</span>
+              <input type="file" name="rooms" accept=".csv" required>
+            </label>
+
+            <label class="upload-item">
+              <span class="upload-filename">faculty.csv</span>
+              <span class="upload-hint">Instructors, max hours, and available days</span>
+              <input type="file" name="faculty" accept=".csv" required>
+            </label>
+
+            <label class="upload-item">
+              <span class="upload-filename">timeslots.csv</span>
+              <span class="upload-hint">Days of the week and time periods</span>
+              <input type="file" name="timeslots" accept=".csv" required>
+            </label>
+
+            <label class="upload-item">
+              <span class="upload-filename">courses.csv</span>
+              <span class="upload-hint">Courses, credits, assigned faculty, and lab needs</span>
+              <input type="file" name="courses" accept=".csv" required>
+            </label>
+          </div>
+
+          <div class="upload-footer">
             <button type="submit" class="btn btn-primary">Validate &amp; Load Dataset</button>
           </div>
         </form>
-        <div id="uploadValidationFeedback" class="upload-feedback"></div>
+
+        <div id="uploadValidationFeedback" class="upload-feedback hidden"></div>
       </div>
 
-      <div class="dataset-subnav">
-        <button class="subnav-btn active" data-sub="courses">Courses (<span id="dsCoursesCount">0</span>)</button>
-        <button class="subnav-btn" data-sub="rooms">Rooms &amp; Labs (<span id="dsRoomsCount">0</span>)</button>
-        <button class="subnav-btn" data-sub="faculty">Faculty (<span id="dsFacultyCount">0</span>)</button>
-        <button class="subnav-btn" data-sub="cohorts">Student Cohorts (<span id="dsCohortsCount">0</span>)</button>
-        <button class="subnav-btn" data-sub="timeslots">Timeslots (<span id="dsSlotsCount">0</span>)</button>
-      </div>
+      <!-- Dataset Table Explorer -->
+      <div class="card section-card">
+        <div class="section-card-header">
+          <h3 class="card-title">Loaded Data Preview</h3>
+          <div class="subtab-bar" role="tablist">
+            <button class="subtab-btn active" data-sub="courses">Courses (<span id="dsCoursesCount">0</span>)</button>
+            <button class="subtab-btn" data-sub="rooms">Rooms (<span id="dsRoomsCount">0</span>)</button>
+            <button class="subtab-btn" data-sub="faculty">Faculty (<span id="dsFacultyCount">0</span>)</button>
+            <button class="subtab-btn" data-sub="cohorts">Cohorts (<span id="dsCohortsCount">0</span>)</button>
+            <button class="subtab-btn" data-sub="timeslots">Timeslots (<span id="dsSlotsCount">0</span>)</button>
+          </div>
+        </div>
 
-      <div class="dataset-table-card">
         <div class="table-responsive">
-          <table class="data-table">
+          <table class="simple-table">
             <thead id="datasetThead"></thead>
             <tbody id="datasetTbody"></tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
   </main>
 
-  <!-- Violations Modal Drawer -->
-  <div class="modal-overlay" id="violationsModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Conflict Detection &amp; Constraint Inspector</h3>
-        <button class="btn btn-outline" id="closeViolationsModal" style="padding: 0.25rem 0.6rem;">✕</button>
-      </div>
-      <div class="modal-body" id="violationsList"></div>
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <span id="loadingText">Working...</span>
     </div>
   </div>
 
-  <!-- Loading State Indicator -->
-  <div class="loading-overlay" id="loadingOverlay">
-    <div class="spinner"></div>
-    <span id="loadingText">Processing timetable algorithm...</span>
-  </div>
-
-  <!-- App Footer -->
+  <!-- Minimal Footer -->
   <footer class="app-footer">
-    <p>University Timetable Optimizer &bull; Product V2 (SC05 M2) &bull; FastAPI + HTML5 + CSS3 + Vanilla JavaScript</p>
+    <p>UniOptima &mdash; University Timetable Optimizer</p>
   </footer>
 
   <script src="js/app.js"></script>
