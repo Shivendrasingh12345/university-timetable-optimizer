@@ -1,5 +1,5 @@
 from typing import List, Dict, Tuple
-from collections import defaultdict
+from collections import Counter, defaultdict
 from ..models.timetable_models import (
     Assignment,
     TimetableDataset,
@@ -16,7 +16,8 @@ class ConstraintValidator:
     def validate(
         self,
         assignments: List[Assignment],
-        execution_time_ms: float = 0.0
+        execution_time_ms: float = 0.0,
+        check_completeness: bool = False,
     ) -> Tuple[List[ConstraintViolation], ScheduleMetrics]:
         violations: List[ConstraintViolation] = []
 
@@ -55,6 +56,26 @@ class ConstraintValidator:
                 faculty_day_slots[(a.faculty_id, timeslot.day)].append(day_period)
                 cohort_day_slots[(a.cohort_id, timeslot.day)].append(day_period)
                 course_day_counts[(a.course_id, timeslot.day)] += 1
+
+            # HARD 0a: Valid Room Reference
+            if room is None:
+                violations.append(ConstraintViolation(
+                    violation_type="HARD",
+                    code="INVALID_ROOM_ID",
+                    description=f"Room ID '{a.room_id}' does not exist in the dataset.",
+                    severity=250,
+                    affected_ids=[a.assignment_id, a.room_id]
+                ))
+
+            # HARD 0b: Valid Timeslot Reference
+            if timeslot is None:
+                violations.append(ConstraintViolation(
+                    violation_type="HARD",
+                    code="INVALID_TIMESLOT_ID",
+                    description=f"Timeslot ID '{a.timeslot_id}' does not exist in the dataset.",
+                    severity=250,
+                    affected_ids=[a.assignment_id, a.timeslot_id]
+                ))
 
             # HARD 1: Lab Requirement
             if a.requires_lab and room is not None and not room.is_lab:
@@ -156,6 +177,21 @@ class ConstraintValidator:
                     affected_ids=[fid]
                 ))
 
+        # HARD 8: Missing Required Course Sessions (when completeness check is active)
+        if check_completeness and self.dataset.courses:
+            course_counts = Counter(a.course_id for a in assignments)
+            for cid, course in self.dataset.courses.items():
+                actual = course_counts.get(cid, 0)
+                if actual < course.credits:
+                    missing = course.credits - actual
+                    violations.append(ConstraintViolation(
+                        violation_type="HARD",
+                        code="MISSING_REQUIRED_SESSIONS",
+                        description=f"Course {cid} ({course.course_name}) has {actual}/{course.credits} scheduled sessions ({missing} missing).",
+                        severity=300 * missing,
+                        affected_ids=[cid]
+                    ))
+
         # SOFT 1: Student Cohort Idle Gaps
         for (c_id, day), slot_indices in cohort_day_slots.items():
             gap_count = _compute_day_gaps(slot_indices)
@@ -212,7 +248,9 @@ class ConstraintValidator:
             utilization = round((used_seats / total_capacity_assigned) * 100, 2)
 
         total_required = sum(c.credits for c in self.dataset.courses.values())
-        detailed = evaluate_detailed_fitness(assignments, self.dataset)
+        detailed = evaluate_detailed_fitness(
+            assignments, self.dataset, check_completeness=check_completeness
+        )
 
         metrics = ScheduleMetrics(
             total_assignments=len(assignments),

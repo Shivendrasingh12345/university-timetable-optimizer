@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -15,15 +16,21 @@ from ..schemas.timetable_schemas import (
     CompareResponse,
     ConstraintViolationSchema,
     CourseSchema,
+    DashboardStatsSchema,
     DatasetResponse,
     FacultySchema,
     GeneticRequest,
+    RepeatedExperimentRequest,
+    RepeatedExperimentResponse,
     RoomSchema,
     ScheduleMetricsSchema,
     ScheduleResponse,
     TimeslotSchema,
+    TimetableEntryDetailSchema,
+    TimetableFilterResponse,
 )
 from ..services.baseline_scheduler import BaselineScheduler
+from ..services.benchmark import BenchmarkConfig, run_repeated_ga_experiments
 from ..services.genetic_algorithm import GeneticAlgorithmScheduler
 from ..validators.constraint_validator import ConstraintValidator
 
@@ -34,7 +41,31 @@ active_dataset_state: Dict[str, Any] = {
     "name": "default",
     "custom_dataset": None,
 }
-latest_schedule: Dict[str, Any] = {"assignments": [], "dataset_name": "default"}
+latest_schedule: Dict[str, Any] = {
+    "assignments": [],
+    "dataset_name": "default",
+    "algorithm": None,
+    "metrics": None,
+    "violations": [],
+}
+
+DAY_NORMALIZE_MAP = {
+    "mon": "Mon", "monday": "Mon",
+    "tue": "Tue", "tuesday": "Tue",
+    "wed": "Wed", "wednesday": "Wed",
+    "thu": "Thu", "thursday": "Thu",
+    "fri": "Fri", "friday": "Fri",
+    "sat": "Sat", "saturday": "Sat",
+}
+ORDERED_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+DAY_FULL_NAMES = {
+    "Mon": "Monday",
+    "Tue": "Tuesday",
+    "Wed": "Wednesday",
+    "Thu": "Thursday",
+    "Fri": "Friday",
+    "Sat": "Saturday",
+}
 
 
 class SelectDatasetRequest(BaseModel):
@@ -96,7 +127,11 @@ def _build_dataset_response(name: str, dataset: TimetableDataset) -> DatasetResp
     )
 
 
-def _build_schedule_response(result, dataset_name: str = "default") -> ScheduleResponse:
+def _build_schedule_response(
+    result,
+    dataset_name: str = "default",
+    repair_stats: Optional[Dict[str, Any]] = None,
+) -> ScheduleResponse:
     metrics = ScheduleMetricsSchema(
         total_assignments=result.metrics.total_assignments,
         scheduled_courses=result.metrics.scheduled_courses,
@@ -119,6 +154,11 @@ def _build_schedule_response(result, dataset_name: str = "default") -> ScheduleR
 
     latest_schedule["assignments"] = result.assignments
     latest_schedule["dataset_name"] = dataset_name
+    latest_schedule["algorithm"] = result.algorithm
+    latest_schedule["metrics"] = metrics
+    latest_schedule["violations"] = violations
+    latest_schedule["convergence_history"] = result.convergence_history
+    latest_schedule["repair_stats"] = repair_stats
 
     return ScheduleResponse(
         success=True,
@@ -127,6 +167,7 @@ def _build_schedule_response(result, dataset_name: str = "default") -> ScheduleR
         assignments=assignments,
         violations=violations,
         convergence_history=result.convergence_history,
+        repair_stats=repair_stats,
     )
 
 
@@ -168,6 +209,9 @@ def select_dataset(request: SelectDatasetRequest):
     active_dataset_state["name"] = name
     latest_schedule["assignments"] = []
     latest_schedule["dataset_name"] = name
+    latest_schedule["algorithm"] = None
+    latest_schedule["metrics"] = None
+    latest_schedule["violations"] = []
     return _build_dataset_response(name, dataset)
 
 
@@ -207,6 +251,9 @@ async def upload_dataset_files(
     active_dataset_state["custom_dataset"] = dataset
     latest_schedule["assignments"] = []
     latest_schedule["dataset_name"] = "custom"
+    latest_schedule["algorithm"] = None
+    latest_schedule["metrics"] = None
+    latest_schedule["violations"] = []
     return _build_dataset_response("custom", dataset)
 
 
@@ -235,6 +282,9 @@ def upload_dataset_json(payload: UploadDatasetJsonRequest):
     active_dataset_state["custom_dataset"] = dataset
     latest_schedule["assignments"] = []
     latest_schedule["dataset_name"] = "custom"
+    latest_schedule["algorithm"] = None
+    latest_schedule["metrics"] = None
+    latest_schedule["violations"] = []
     return _build_dataset_response("custom", dataset)
 
 
@@ -277,9 +327,13 @@ def run_genetic_schedule(request: Optional[GeneticRequest] = None):
         tournament_size=req.tournament_size,
         elitism_count=req.elitism_count,
         seed=req.seed,
+        selection_strategy=req.selection_strategy,
+        enable_repair=req.enable_repair,
     )
     result = scheduler.schedule()
-    return _build_schedule_response(result, dataset_name=name)
+    return _build_schedule_response(
+        result, dataset_name=name, repair_stats=scheduler.last_repair_stats.to_dict()
+    )
 
 
 @router.post("/schedule/compare", response_model=CompareResponse)
@@ -304,9 +358,13 @@ def run_comparison(request: Optional[GeneticRequest] = None):
         tournament_size=req.tournament_size,
         elitism_count=req.elitism_count,
         seed=req.seed,
+        selection_strategy=req.selection_strategy,
+        enable_repair=req.enable_repair,
     )
     ga_result = ga_scheduler.schedule()
-    ga_response = _build_schedule_response(ga_result, dataset_name=name)
+    ga_response = _build_schedule_response(
+        ga_result, dataset_name=name, repair_stats=ga_scheduler.last_repair_stats.to_dict()
+    )
 
     fitness_diff = ga_response.metrics.fitness_score - base_response.metrics.fitness_score
     hard_diff = base_response.metrics.hard_violations_count - ga_response.metrics.hard_violations_count
@@ -329,6 +387,92 @@ def run_comparison(request: Optional[GeneticRequest] = None):
     )
 
 
+@router.post("/schedule/experiments", response_model=RepeatedExperimentResponse)
+def run_repeated_experiments_endpoint(request: Optional[RepeatedExperimentRequest] = None):
+    """Run seed-controlled repeated Genetic Algorithm experiments and compare against Greedy."""
+    req = request or RepeatedExperimentRequest()
+    name, dataset = _resolve_dataset(req.dataset_name)
+    errors = DataLoader().validate_dataset(dataset)
+    if errors:
+        raise HTTPException(
+            status_code=400,
+            detail={"message": "Dataset validation failed.", "errors": errors},
+        )
+
+    cfg = BenchmarkConfig(
+        dataset_name=name,
+        population_size=req.population_size,
+        generations=req.generations,
+        mutation_rate=req.mutation_rate,
+        crossover_rate=req.crossover_rate,
+        elitism_count=req.elitism_count,
+        tournament_size=req.tournament_size,
+        selection_strategy=req.selection_strategy,
+        enable_repair=req.enable_repair,
+        num_runs=req.num_runs,
+        base_seed=req.base_seed,
+        seeds=req.seeds,
+    )
+    exp = run_repeated_ga_experiments(dataset, cfg)
+    if exp.get("best_result") is not None:
+        _build_schedule_response(
+            exp["best_result"],
+            dataset_name=name,
+            repair_stats=exp.get("best_repair_stats"),
+        )
+
+    return RepeatedExperimentResponse(
+        success=True,
+        config=exp["config"],
+        greedy=exp["greedy"],
+        runs=exp["runs"],
+        summary=exp["summary"],
+        best_repair_stats=exp["best_repair_stats"],
+        best_convergence_history=exp["best_convergence_history"],
+    )
+
+
+@router.get("/schedule/results")
+def get_latest_optimization_results():
+    """Retrieve the latest optimization result metrics, repair stats, and convergence history."""
+    metrics = latest_schedule.get("metrics")
+    if metrics is None:
+        return {
+            "has_result": False,
+            "dataset_name": active_dataset_state.get("name", "default"),
+            "algorithm": None,
+            "metrics": None,
+            "repair_stats": None,
+            "convergence_history": [],
+        }
+
+    return {
+        "has_result": True,
+        "dataset_name": latest_schedule.get("dataset_name"),
+        "algorithm": latest_schedule.get("algorithm"),
+        "metrics": metrics.model_dump() if hasattr(metrics, "model_dump") else metrics,
+        "repair_stats": latest_schedule.get("repair_stats"),
+        "convergence_history": latest_schedule.get("convergence_history", []),
+    }
+
+
+@router.get("/schedule/violations")
+def get_latest_violations():
+    """Retrieve constraint violations for the latest generated schedule, split by HARD and SOFT."""
+    violations = latest_schedule.get("violations") or []
+    hard = [v.model_dump() if hasattr(v, "model_dump") else v for v in violations if v.violation_type == "HARD"]
+    soft = [v.model_dump() if hasattr(v, "model_dump") else v for v in violations if v.violation_type == "SOFT"]
+    return {
+        "dataset_name": latest_schedule.get("dataset_name"),
+        "algorithm": latest_schedule.get("algorithm"),
+        "total_violations": len(violations),
+        "hard_violations_count": len(hard),
+        "soft_violations_count": len(soft),
+        "hard_violations": hard,
+        "soft_violations": soft,
+    }
+
+
 @router.post("/validate")
 def validate_schedule(assignments: List[AssignmentSchema], dataset: Optional[str] = Query(default=None)):
     """Validate a custom or edited timetable schedule against all constraints."""
@@ -345,32 +489,419 @@ def validate_schedule(assignments: List[AssignmentSchema], dataset: Optional[str
     }
 
 
+def _categorize_course(course_id: str, requires_lab: bool, department: str) -> str:
+    if requires_lab:
+        return "Lab"
+    prefix = "".join(ch for ch in course_id.upper() if ch.isalpha())
+    dept_lower = (department or "").lower()
+    if prefix.startswith("CS") or "computer" in dept_lower or "software" in dept_lower:
+        return "Computer Science"
+    if prefix.startswith(("MA", "MT", "STAT")) or "math" in dept_lower:
+        return "Mathematics"
+    if prefix.startswith(("EC", "EE", "EL")) or "electr" in dept_lower:
+        return "Electronics"
+    if prefix.startswith(("ME", "CE", "PH")) or "mech" in dept_lower or "phys" in dept_lower:
+        return "Engineering & Science"
+    return "Core / General"
+
+
+def _ensure_active_schedule(dataset_name: Optional[str] = None) -> tuple[str, TimetableDataset, List[Assignment]]:
+    name, dataset = _resolve_dataset(dataset_name or latest_schedule.get("dataset_name"))
+    assignments = latest_schedule.get("assignments") or []
+    if not assignments or latest_schedule.get("dataset_name") != name:
+        base_result = BaselineScheduler(dataset).schedule(sort_strategy="degree")
+        _build_schedule_response(base_result, dataset_name=name)
+        assignments = latest_schedule["assignments"]
+    return name, dataset, assignments
+
+
+def _validate_and_filter_assignments(
+    dataset: TimetableDataset,
+    assignments: List[Assignment],
+    faculty_id: Optional[str] = None,
+    room_id: Optional[str] = None,
+    course_id: Optional[str] = None,
+    cohort_id: Optional[str] = None,
+    day: Optional[str] = None,
+) -> tuple[List[Assignment], Dict[str, Optional[str]]]:
+    normalized_day: Optional[str] = None
+    if day and day.upper() != "ALL":
+        normalized_day = DAY_NORMALIZE_MAP.get(day.strip().lower())
+        if not normalized_day:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid day filter '{day}'. Allowed values: Mon-Sat or Monday-Saturday.",
+            )
+
+    if faculty_id and faculty_id.upper() != "ALL" and faculty_id not in dataset.faculty:
+        raise HTTPException(status_code=400, detail=f"Invalid faculty_id filter '{faculty_id}'.")
+    if room_id and room_id.upper() != "ALL" and room_id not in dataset.rooms:
+        raise HTTPException(status_code=400, detail=f"Invalid room_id filter '{room_id}'.")
+    if course_id and course_id.upper() != "ALL" and course_id not in dataset.courses:
+        raise HTTPException(status_code=400, detail=f"Invalid course_id filter '{course_id}'.")
+    if cohort_id and cohort_id.upper() != "ALL" and cohort_id not in dataset.cohorts:
+        raise HTTPException(status_code=400, detail=f"Invalid cohort_id filter '{cohort_id}'.")
+
+    f_fac = None if (not faculty_id or faculty_id.upper() == "ALL") else faculty_id
+    f_room = None if (not room_id or room_id.upper() == "ALL") else room_id
+    f_course = None if (not course_id or course_id.upper() == "ALL") else course_id
+    f_cohort = None if (not cohort_id or cohort_id.upper() == "ALL") else cohort_id
+
+    filtered = [
+        a for a in assignments
+        if (f_fac is None or a.faculty_id == f_fac)
+        and (f_room is None or a.room_id == f_room)
+        and (f_course is None or a.course_id == f_course)
+        and (f_cohort is None or a.cohort_id == f_cohort)
+        and (normalized_day is None or a.day == normalized_day)
+    ]
+
+    applied = {
+        "faculty_id": f_fac,
+        "room_id": f_room,
+        "course_id": f_course,
+        "cohort_id": f_cohort,
+        "day": normalized_day,
+    }
+    return filtered, applied
+
+
+@router.get("/dashboard/stats", response_model=DashboardStatsSchema)
+def get_dashboard_stats(dataset: Optional[str] = Query(default=None)):
+    """Return real-time dashboard overview statistics derived from active dataset and latest schedule."""
+    name, ds = _resolve_dataset(dataset)
+    total_required = sum(c.credits for c in ds.courses.values())
+    has_schedule = (
+        bool(latest_schedule.get("assignments"))
+        and latest_schedule.get("dataset_name") == name
+    )
+    assignments: List[Assignment] = latest_schedule["assignments"] if has_schedule else []
+    metrics: Optional[ScheduleMetricsSchema] = latest_schedule.get("metrics") if has_schedule else None
+
+    total_scheduled = len(assignments)
+    unscheduled = max(0, total_required - total_scheduled) if has_schedule else total_required
+    conflicts = metrics.hard_violations_count if metrics else 0
+    room_util = metrics.room_utilization_pct if metrics else 0.0
+
+    total_faculty_capacity = sum(f.max_hours_per_week for f in ds.faculty.values())
+    faculty_workload_pct = (
+        round((total_scheduled / total_faculty_capacity) * 100.0, 1)
+        if total_faculty_capacity > 0 and has_schedule
+        else 0.0
+    )
+
+    return DashboardStatsSchema(
+        dataset_name=name,
+        algorithm=latest_schedule.get("algorithm") if has_schedule else None,
+        has_schedule=has_schedule,
+        total_courses=len(ds.courses),
+        total_faculty=len(ds.faculty),
+        total_classrooms=len(ds.rooms),
+        total_cohorts=len(ds.cohorts),
+        total_required_sessions=total_required,
+        total_scheduled_classes=total_scheduled,
+        unscheduled_classes=unscheduled,
+        scheduling_conflicts=conflicts,
+        room_utilization_pct=room_util,
+        faculty_workload_pct=faculty_workload_pct,
+        fitness_score=metrics.fitness_score if metrics else None,
+        soft_penalties_score=metrics.soft_penalties_score if metrics else None,
+        execution_time_ms=metrics.execution_time_ms if metrics else None,
+    )
+
+
+@router.get("/timetable", response_model=TimetableFilterResponse)
+def get_filtered_timetable(
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    dataset: Optional[str] = Query(default=None),
+):
+    """Retrieve enriched timetable entries with optional faculty, room, course, cohort, and day filters."""
+    name, ds, assignments = _ensure_active_schedule(dataset)
+    filtered, applied = _validate_and_filter_assignments(
+        dataset=ds,
+        assignments=assignments,
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+    )
+
+    all_violations: List[ConstraintViolationSchema] = latest_schedule.get("violations") or []
+    entries: List[TimetableEntryDetailSchema] = []
+
+    for a in filtered:
+        course = ds.courses.get(a.course_id)
+        faculty = ds.faculty.get(a.faculty_id)
+        room = ds.rooms.get(a.room_id)
+        cohort = ds.cohorts.get(a.cohort_id)
+
+        dept = (faculty.department if faculty else "") or (cohort.department if cohort else "")
+        category = _categorize_course(a.course_id, a.requires_lab, dept)
+        related = [
+            v for v in all_violations
+            if a.assignment_id in v.affected_ids
+            or a.course_id in v.affected_ids
+            or a.room_id in v.affected_ids
+            or a.faculty_id in v.affected_ids
+            or a.cohort_id in v.affected_ids
+        ][:6]
+
+        entries.append(
+            TimetableEntryDetailSchema(
+                assignment_id=a.assignment_id,
+                course_id=a.course_id,
+                course_name=a.course_name,
+                course_credits=course.credits if course else 1,
+                course_category=category,
+                cohort_id=a.cohort_id,
+                cohort_name=cohort.cohort_name if cohort else a.cohort_id,
+                cohort_size=cohort.size if cohort else 0,
+                cohort_department=cohort.department if cohort else "",
+                faculty_id=a.faculty_id,
+                faculty_name=faculty.name if faculty else a.faculty_id,
+                faculty_department=faculty.department if faculty else "",
+                faculty_max_hours=faculty.max_hours_per_week if faculty else 0,
+                room_id=a.room_id,
+                room_name=room.room_name if room else a.room_id,
+                room_building=room.building if room else "",
+                room_capacity=room.capacity if room else 0,
+                timeslot_id=a.timeslot_id,
+                day=a.day,
+                start_time=a.start_time,
+                end_time=a.end_time,
+                requires_lab=a.requires_lab,
+                is_lab_room=a.is_lab_room,
+                related_violations=related,
+            )
+        )
+
+    return TimetableFilterResponse(
+        success=True,
+        dataset_name=name,
+        algorithm=latest_schedule.get("algorithm"),
+        total_count=len(assignments),
+        filtered_count=len(entries),
+        applied_filters=applied,
+        entries=entries,
+    )
+
+
 @router.get("/export/csv")
-def export_csv():
-    """Export the latest generated schedule to CSV."""
-    name, dataset = _resolve_dataset(latest_schedule.get("dataset_name"))
-    assignments = latest_schedule.get("assignments")
-    if not assignments:
-        base_result = BaselineScheduler(dataset).schedule()
-        assignments = base_result.assignments
+def export_csv(
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+):
+    """Export the currently filtered (or full) timetable schedule to structured CSV."""
+    name, dataset, assignments = _ensure_active_schedule()
+    filtered, _applied = _validate_and_filter_assignments(
+        dataset=dataset,
+        assignments=assignments,
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+    )
 
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Assignment ID", "Course ID", "Course Name", "Cohort ID",
-        "Faculty ID", "Room ID", "Timeslot ID", "Day", "Start Time", "End Time", "Lab Required"
+        "Course ID", "Course Name", "Faculty ID", "Faculty Name",
+        "Classroom ID", "Classroom", "Cohort ID", "Cohort Name",
+        "Day", "Start Time", "End Time", "Type"
     ])
 
-    for a in assignments:
+    day_rank = {d: idx for idx, d in enumerate(ORDERED_DAYS)}
+    sorted_items = sorted(filtered, key=lambda a: (day_rank.get(a.day, 99), a.start_time, a.course_id))
+
+    for a in sorted_items:
+        fac = dataset.faculty.get(a.faculty_id)
+        room = dataset.rooms.get(a.room_id)
+        cohort = dataset.cohorts.get(a.cohort_id)
         writer.writerow([
-            a.assignment_id, a.course_id, a.course_name, a.cohort_id,
-            a.faculty_id, a.room_id, a.timeslot_id, a.day, a.start_time, a.end_time, a.requires_lab
+            a.course_id,
+            a.course_name,
+            a.faculty_id,
+            fac.name if fac else a.faculty_id,
+            a.room_id,
+            room.room_name if room else a.room_id,
+            a.cohort_id,
+            cohort.cohort_name if cohort else a.cohort_id,
+            DAY_FULL_NAMES.get(a.day, a.day),
+            a.start_time,
+            a.end_time,
+            "Lab" if a.requires_lab else "Lecture",
         ])
 
     return Response(
         content=output.getvalue(),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=timetable_schedule_{name}.csv"},
+        headers={"Content-Disposition": f"attachment; filename=galgotias_timetable_{name}.csv"},
+    )
+
+
+@router.get("/export/pdf")
+def export_pdf(
+    faculty_id: Optional[str] = Query(default=None),
+    room_id: Optional[str] = Query(default=None),
+    course_id: Optional[str] = Query(default=None),
+    cohort_id: Optional[str] = Query(default=None),
+    day: Optional[str] = Query(default=None),
+    view_mode: str = Query(default="overall"),
+):
+    """Export the currently filtered timetable as a clean, printable landscape PDF."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+
+    name, dataset, assignments = _ensure_active_schedule()
+    filtered, applied = _validate_and_filter_assignments(
+        dataset=dataset,
+        assignments=assignments,
+        faculty_id=faculty_id,
+        room_id=room_id,
+        course_id=course_id,
+        cohort_id=cohort_id,
+        day=day,
+    )
+
+    # Build readable filter summary
+    filter_parts = []
+    if applied["faculty_id"]:
+        fac = dataset.faculty.get(applied["faculty_id"])
+        filter_parts.append(f"Faculty: {fac.name if fac else applied['faculty_id']}")
+    if applied["room_id"]:
+        rm = dataset.rooms.get(applied["room_id"])
+        filter_parts.append(f"Classroom: {rm.room_name if rm else applied['room_id']}")
+    if applied["cohort_id"]:
+        coh = dataset.cohorts.get(applied["cohort_id"])
+        filter_parts.append(f"Cohort: {coh.cohort_name if coh else applied['cohort_id']}")
+    if applied["course_id"]:
+        crs = dataset.courses.get(applied["course_id"])
+        filter_parts.append(f"Course: {applied['course_id']} ({crs.course_name if crs else ''})")
+    if applied["day"]:
+        filter_parts.append(f"Day: {DAY_FULL_NAMES.get(applied['day'], applied['day'])}")
+
+    filter_label = " | ".join(filter_parts) if filter_parts else "All Classes (No Filter)"
+    view_labels = {
+        "overall": "Overall University Timetable",
+        "faculty": "Faculty-wise Timetable",
+        "room": "Classroom-wise Timetable",
+        "cohort": "Student Cohort-wise Timetable",
+    }
+    view_title = view_labels.get(view_mode, "University Timetable")
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # Ordered time periods from dataset
+    seen_periods: List[str] = []
+    for ts in sorted(dataset.timeslots.values(), key=lambda t: t.slot_index):
+        lbl = f"{ts.start_time} - {ts.end_time}"
+        if lbl not in seen_periods:
+            seen_periods.append(lbl)
+    if not seen_periods:
+        seen_periods = ["09:00 - 10:00", "10:00 - 11:00", "11:15 - 12:15", "13:30 - 14:30", "14:30 - 15:30"]
+
+    display_days = [applied["day"]] if applied["day"] else ORDERED_DAYS
+
+    # Map entries into grid
+    grid: Dict[tuple[str, str], List[str]] = {}
+    for a in filtered:
+        period_lbl = f"{a.start_time} - {a.end_time}"
+        fac = dataset.faculty.get(a.faculty_id)
+        rm = dataset.rooms.get(a.room_id)
+        coh = dataset.cohorts.get(a.cohort_id)
+        entry_txt = (
+            f"{a.course_id}: {a.course_name[:22]}\n"
+            f"{rm.room_name if rm else a.room_id} | {fac.name[:16] if fac else a.faculty_id}\n"
+            f"{coh.cohort_name[:18] if coh else a.cohort_id}"
+        )
+        grid.setdefault((period_lbl, a.day), []).append(entry_txt)
+
+    col_labels = ["Time Slot"] + [DAY_FULL_NAMES[d] for d in display_days]
+    table_rows = []
+    for p in seen_periods:
+        row = [p]
+        for d in display_days:
+            items = grid.get((p, d), [])
+            if not items:
+                row.append("—")
+            elif len(items) <= 2:
+                row.append("\n---\n".join(items))
+            else:
+                row.append("\n---\n".join(items[:2]) + f"\n(+{len(items) - 2} more)")
+        table_rows.append(row)
+
+    buf = io.BytesIO()
+    with PdfPages(buf) as pdf:
+        fig, ax = plt.subplots(figsize=(11.69, 8.27))  # A4 Landscape
+        ax.axis("off")
+
+        fig.text(
+            0.04, 0.94,
+            f"Galgotias University — {view_title}",
+            fontsize=15, fontweight="bold", color="#1E3A8A",
+        )
+        fig.text(
+            0.04, 0.905,
+            f"Scope: {filter_label}",
+            fontsize=9.5, color="#334155",
+        )
+        fig.text(
+            0.04, 0.878,
+            f"Algorithm: {latest_schedule.get('algorithm') or 'Greedy Baseline'}  |  Dataset: {name}  |  Classes: {len(filtered)}  |  Generated: {generated_at}",
+            fontsize=8.5, color="#64748B",
+        )
+
+        if not filtered:
+            ax.text(
+                0.5, 0.5,
+                "No scheduled classes match the selected filters.",
+                ha="center", va="center", fontsize=12, color="#64748B",
+            )
+        else:
+            table = ax.table(
+                cellText=table_rows,
+                colLabels=col_labels,
+                loc="center",
+                cellLoc="left",
+                bbox=[0.0, 0.04, 1.0, 0.80],
+            )
+            table.auto_set_font_size(False)
+            table.set_fontsize(6.8 if len(display_days) >= 5 else 8.5)
+
+            for (r_idx, c_idx), cell in table.get_celld().items():
+                cell.set_edgecolor("#CBD5E1")
+                cell.set_linewidth(0.6)
+                if r_idx == 0:
+                    cell.set_facecolor("#1E3A8A")
+                    cell.get_text().set_color("#FFFFFF")
+                    cell.get_text().set_fontweight("bold")
+                    cell.get_text().set_ha("center")
+                elif c_idx == 0:
+                    cell.set_facecolor("#F1F5F9")
+                    cell.get_text().set_fontweight("bold")
+                    cell.get_text().set_color("#0F172A")
+                else:
+                    cell.set_facecolor("#FFFFFF" if r_idx % 2 == 1 else "#F8FAFC")
+                    cell.get_text().set_color("#0F172A")
+
+        pdf.savefig(fig, bbox_inches="tight")
+        plt.close(fig)
+
+    pdf_bytes = buf.getvalue()
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=galgotias_timetable_{name}.pdf"},
     )
 
 

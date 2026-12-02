@@ -1,6 +1,6 @@
 /**
- * UniOptima Frontend Controller (Vanilla JavaScript)
- * Connects directly to the FastAPI backend without any hardcoded metrics.
+ * Galgotias University — Interactive Timetable Dashboard Controller
+ * Vanilla JavaScript + FastAPI REST Integration (zero hardcoded sample data).
  */
 
 const API_BASE =
@@ -8,27 +8,57 @@ const API_BASE =
     ? window.location.origin
     : "http://127.0.0.1:8000";
 
+const ORDERED_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_LABELS = {
+  Mon: "Monday",
+  Tue: "Tuesday",
+  Wed: "Wednesday",
+  Thu: "Thursday",
+  Fri: "Friday",
+  Sat: "Saturday"
+};
+
+const VIEW_META = {
+  dashboard: {
+    title: "Dashboard Overview",
+    subtitle: "Academic Scheduling & Resource Management"
+  },
+  timetable: {
+    title: "Weekly Timetable",
+    subtitle: "Interactive Monday–Saturday Schedule & Multi-View Explorer"
+  },
+  results: {
+    title: "Optimization Results",
+    subtitle: "Greedy Baseline vs Multi-Objective Genetic Algorithm Metrics"
+  },
+  dataset: {
+    title: "Dataset & Validation",
+    subtitle: "Manage University Datasets & Validate Custom CSV Uploads"
+  }
+};
+
 const STATE = {
-  activeView: "home",
+  activeView: "dashboard",
+  viewMode: "overall", // "overall" | "faculty" | "room" | "cohort"
   activeDatasetName: "default",
   dataset: null,
-  lookups: {
-    faculty: new Map(),
-    rooms: new Map(),
-    cohorts: new Map()
-  },
+  dashboardStats: null,
+  filteredEntries: [],
+  entryById: new Map(),
   activeAlgorithm: null,
-  activeSchedule: [],
   activeMetrics: null,
   activeViolations: [],
   lastGreedyResult: null,
   lastGaResult: null,
   comparisonSummary: null,
   activeDatasetSubtab: "courses",
+  lastFailedAction: null,
   filters: {
-    cohort: "ALL",
     faculty: "ALL",
-    room: "ALL"
+    room: "ALL",
+    course: "ALL",
+    cohort: "ALL",
+    day: "ALL"
   },
   gaParams: {
     population_size: 50,
@@ -45,90 +75,117 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ---------------------------------------------------------------------------
-// UI Initialization & Navigation
+// Initialization & Navigation
 // ---------------------------------------------------------------------------
 
 function initUI() {
-  // Navigation links
-  document.querySelectorAll(".nav-link").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  // Sidebar primary navigation
+  document.querySelectorAll(".sidebar-link").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.view);
+      closeMobileSidebar();
+    });
+  });
+
+  // Sidebar quick timetable view shortcuts
+  document.querySelectorAll(".sidebar-sublink").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setViewMode(btn.dataset.quickMode);
+      switchView("timetable");
+      closeMobileSidebar();
+    });
   });
 
   document.getElementById("brandHomeLink")?.addEventListener("click", (e) => {
     e.preventDefault();
-    switchView("home");
+    switchView("dashboard");
+    closeMobileSidebar();
   });
 
-  // Alert banner dismiss
-  document.getElementById("dismissAlertBtn")?.addEventListener("click", hideAlertBanner);
+  // Mobile sidebar drawer
+  document.getElementById("openSidebarBtn")?.addEventListener("click", openMobileSidebar);
+  document.getElementById("closeSidebarBtn")?.addEventListener("click", closeMobileSidebar);
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", closeMobileSidebar);
 
-  // Dataset selectors (Home + Dataset page)
-  document.getElementById("homeDatasetSelect")?.addEventListener("change", (e) => {
+  // Alert banner controls
+  document.getElementById("dismissAlertBtn")?.addEventListener("click", hideAlertBanner);
+  document.getElementById("retryApiBtn")?.addEventListener("click", () => {
+    if (typeof STATE.lastFailedAction === "function") {
+      STATE.lastFailedAction();
+    }
+  });
+
+  // Dataset selectors
+  document.getElementById("topbarDatasetSelect")?.addEventListener("change", (e) => {
     switchDataset(e.target.value);
   });
   document.getElementById("datasetPageSelect")?.addEventListener("change", (e) => {
     switchDataset(e.target.value);
   });
 
-  // Home page primary actions
-  document.getElementById("homeRunGreedyBtn")?.addEventListener("click", () => {
-    runGreedyBaseline({ navigateToTimetable: true });
-  });
-  document.getElementById("homeRunGaBtn")?.addEventListener("click", () => {
-    runGeneticOptimizer({ navigateToTimetable: true });
-  });
-  document.getElementById("homeViewTimetableBtn")?.addEventListener("click", async () => {
-    if (!STATE.activeSchedule || STATE.activeSchedule.length === 0) {
-      await runGreedyBaseline({ navigateToTimetable: true });
-    } else {
-      switchView("timetable");
-    }
+  // Schedule action buttons (Topbar & Dashboard)
+  document.getElementById("topRunGreedyBtn")?.addEventListener("click", () => runGreedyBaseline());
+  document.getElementById("topRunGaBtn")?.addEventListener("click", () => runGeneticOptimizer());
+  document.getElementById("dashRunGreedyBtn")?.addEventListener("click", () => runGreedyBaseline({ goToTimetable: true }));
+  document.getElementById("dashRunGaBtn")?.addEventListener("click", () => runGeneticOptimizer({ goToTimetable: true }));
+  document.getElementById("dashOpenTimetableBtn")?.addEventListener("click", () => switchView("timetable"));
+
+  // Timetable View Mode buttons
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => setViewMode(btn.dataset.mode));
   });
 
-  // Timetable page actions & filters
-  document.getElementById("ttRunGreedyBtn")?.addEventListener("click", () => {
-    runGreedyBaseline({ navigateToTimetable: false });
-  });
-  document.getElementById("ttRunGaBtn")?.addEventListener("click", () => {
-    runGeneticOptimizer({ navigateToTimetable: false });
-  });
-  document.getElementById("exportCsvBtn")?.addEventListener("click", exportScheduleCsv);
-
-  document.getElementById("cohortFilter")?.addEventListener("change", (e) => {
-    STATE.filters.cohort = e.target.value;
-    renderTimetable();
-  });
+  // 5 Dynamic Filters
   document.getElementById("facultyFilter")?.addEventListener("change", (e) => {
     STATE.filters.faculty = e.target.value;
-    renderTimetable();
+    fetchFilteredTimetable();
   });
   document.getElementById("roomFilter")?.addEventListener("change", (e) => {
     STATE.filters.room = e.target.value;
-    renderTimetable();
+    fetchFilteredTimetable();
   });
-  document.getElementById("resetFiltersBtn")?.addEventListener("click", resetFilters);
+  document.getElementById("courseFilter")?.addEventListener("change", (e) => {
+    STATE.filters.course = e.target.value;
+    fetchFilteredTimetable();
+  });
+  document.getElementById("cohortFilter")?.addEventListener("change", (e) => {
+    STATE.filters.cohort = e.target.value;
+    fetchFilteredTimetable();
+  });
+  document.getElementById("dayFilter")?.addEventListener("change", (e) => {
+    STATE.filters.day = e.target.value;
+    fetchFilteredTimetable();
+  });
+  document.getElementById("clearFiltersBtn")?.addEventListener("click", clearFilters);
 
-  // Optimization Results actions & GA settings
+  // Export PDF & CSV buttons
+  document.getElementById("exportPdfBtn")?.addEventListener("click", exportFilteredPdf);
+  document.getElementById("exportCsvBtn")?.addEventListener("click", exportFilteredCsv);
+
+  // Class Details Modal close handlers
+  document.getElementById("closeDetailModalBtn")?.addEventListener("click", closeDetailModal);
+  document.getElementById("closeDetailModalFooterBtn")?.addEventListener("click", closeDetailModal);
+  document.getElementById("classDetailModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "classDetailModal") closeDetailModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeDetailModal();
+      closeMobileSidebar();
+    }
+  });
+
+  // Optimization Results & GA Settings
   document.getElementById("runCompareBtn")?.addEventListener("click", runComparison);
   document.getElementById("toggleGaSettingsBtn")?.addEventListener("click", () => {
     document.getElementById("gaSettingsPanel")?.classList.toggle("hidden");
   });
-  document.getElementById("applyGaRunBtn")?.addEventListener("click", () => {
-    runGeneticOptimizer({ navigateToTimetable: false });
-  });
+  document.getElementById("applyGaRunBtn")?.addEventListener("click", () => runGeneticOptimizer());
 
-  bindSlider("popSizeInput", "popSizeVal", (v) => {
-    STATE.gaParams.population_size = parseInt(v, 10);
-  });
-  bindSlider("gensInput", "gensVal", (v) => {
-    STATE.gaParams.generations = parseInt(v, 10);
-  });
-  bindSlider("mutRateInput", "mutRateVal", (v) => {
-    STATE.gaParams.mutation_rate = parseFloat(v);
-  });
-  bindSlider("crossRateInput", "crossRateVal", (v) => {
-    STATE.gaParams.crossover_rate = parseFloat(v);
-  });
+  bindSlider("popSizeInput", "popSizeVal", (v) => (STATE.gaParams.population_size = parseInt(v, 10)));
+  bindSlider("gensInput", "gensVal", (v) => (STATE.gaParams.generations = parseInt(v, 10)));
+  bindSlider("mutRateInput", "mutRateVal", (v) => (STATE.gaParams.mutation_rate = parseFloat(v)));
+  bindSlider("crossRateInput", "crossRateVal", (v) => (STATE.gaParams.crossover_rate = parseFloat(v)));
 
   const seedInput = document.getElementById("seedInput");
   if (seedInput) {
@@ -138,9 +195,8 @@ function initUI() {
     });
   }
 
-  // Dataset upload & preview sub-tabs
+  // Dataset CSV Upload & Sub-tabs
   document.getElementById("datasetUploadForm")?.addEventListener("submit", handleDatasetUpload);
-
   document.querySelectorAll(".subtab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.remove("active"));
@@ -151,23 +207,88 @@ function initUI() {
   });
 }
 
+function openMobileSidebar() {
+  document.getElementById("appSidebar")?.classList.add("is-open");
+  document.getElementById("sidebarBackdrop")?.classList.remove("hidden");
+}
+
+function closeMobileSidebar() {
+  document.getElementById("appSidebar")?.classList.remove("is-open");
+  document.getElementById("sidebarBackdrop")?.classList.add("hidden");
+}
+
 function switchView(viewName) {
+  if (!VIEW_META[viewName]) return;
   STATE.activeView = viewName;
 
-  document.querySelectorAll(".nav-link").forEach((btn) => {
+  document.querySelectorAll(".sidebar-link").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === viewName);
   });
-
-  document.querySelectorAll(".page-view").forEach((section) => {
-    section.classList.toggle("active", section.id === `view-${viewName}`);
+  document.querySelectorAll(".page-view").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === `view-${viewName}`);
   });
+
+  setText("topbarTitle", VIEW_META[viewName].title);
+  setText("topbarSubtitle", VIEW_META[viewName].subtitle);
 
   if (viewName === "results") {
     renderComparisonSection();
     renderCharts();
   }
-
   window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function setViewMode(mode) {
+  STATE.viewMode = mode;
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+  renderTimetableView();
+}
+
+function setApiStatus(online) {
+  const dot = document.getElementById("apiStatusDot");
+  const label = document.getElementById("apiStatusLabel");
+  if (dot) {
+    dot.classList.toggle("is-online", online);
+    dot.classList.toggle("is-offline", !online);
+  }
+  if (label) {
+    label.textContent = online ? "Backend API Connected" : "Backend Offline";
+  }
+}
+
+function showLoading(message = "Loading...") {
+  const overlay = document.getElementById("loadingOverlay");
+  const text = document.getElementById("loadingText");
+  if (overlay && text) {
+    text.textContent = message;
+    overlay.classList.add("active");
+  }
+}
+
+function hideLoading() {
+  document.getElementById("loadingOverlay")?.classList.remove("active");
+}
+
+function showAlertBanner(message, { isInfo = false, retryFn = null } = {}) {
+  const banner = document.getElementById("apiAlertBanner");
+  const text = document.getElementById("apiAlertText");
+  const retryBtn = document.getElementById("retryApiBtn");
+  STATE.lastFailedAction = retryFn;
+  if (banner && text) {
+    text.textContent = message;
+    banner.classList.toggle("is-info", isInfo);
+    banner.classList.remove("hidden");
+  }
+  if (retryBtn) {
+    retryBtn.classList.toggle("hidden", !retryFn);
+  }
+}
+
+function hideAlertBanner() {
+  STATE.lastFailedAction = null;
+  document.getElementById("apiAlertBanner")?.classList.add("hidden");
 }
 
 function bindSlider(inputId, valId, onChange) {
@@ -181,33 +302,6 @@ function bindSlider(inputId, valId, onChange) {
   }
 }
 
-function showLoading(message = "Working...") {
-  const overlay = document.getElementById("loadingOverlay");
-  const text = document.getElementById("loadingText");
-  if (overlay && text) {
-    text.textContent = message;
-    overlay.classList.add("active");
-  }
-}
-
-function hideLoading() {
-  document.getElementById("loadingOverlay")?.classList.remove("active");
-}
-
-function showAlertBanner(message, isInfo = false) {
-  const banner = document.getElementById("apiAlertBanner");
-  const text = document.getElementById("apiAlertText");
-  if (banner && text) {
-    text.textContent = message;
-    banner.classList.toggle("is-info", isInfo);
-    banner.classList.remove("hidden");
-  }
-}
-
-function hideAlertBanner() {
-  document.getElementById("apiAlertBanner")?.classList.add("hidden");
-}
-
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -218,53 +312,115 @@ function escapeHtml(value) {
 }
 
 // ---------------------------------------------------------------------------
-// API Calls
+// API Helpers & Data Loading
 // ---------------------------------------------------------------------------
 
-async function loadInitialData() {
-  showLoading("Loading university dataset...");
+async function apiFetchJson(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, options);
+  let payload = null;
   try {
-    const res = await fetch(`${API_BASE}/api/data`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}: Unable to load dataset.`);
-    const data = await res.json();
+    payload = await res.json();
+  } catch {
+    throw new Error(`Invalid JSON response from server (HTTP ${res.status}).`);
+  }
+  if (!res.ok) {
+    const detail = payload?.detail;
+    const msg =
+      typeof detail === "string"
+        ? detail
+        : detail?.message || `Request failed with HTTP ${res.status}`;
+    const err = new Error(msg);
+    err.errors = detail?.errors || null;
+    err.status = res.status;
+    throw err;
+  }
+  return payload;
+}
+
+async function loadInitialData() {
+  showLoading("Loading university timetable dashboard...");
+  try {
+    const data = await apiFetchJson("/api/data");
     applyLoadedDataset(data);
+    setApiStatus(true);
     hideAlertBanner();
 
-    // Generate an initial Greedy timetable quietly so Timetable & Results are ready
-    await runGreedyBaseline({ navigateToTimetable: false, silent: true });
+    // Generate initial Greedy schedule on startup so Dashboard KPIs & Timetable show real data
+    await runGreedyBaseline({ silent: true });
   } catch (err) {
     console.error("Initial load error:", err);
-    showAlertBanner("Could not connect to the FastAPI backend on http://127.0.0.1:8000.");
+    setApiStatus(false);
+    showAlertBanner(
+      `Unable to reach FastAPI backend (${err.message}). Ensure uvicorn is running on 127.0.0.1:8000.`,
+      { retryFn: loadInitialData }
+    );
   } finally {
     hideLoading();
   }
 }
 
-async function switchDataset(datasetName) {
-  showLoading(`Loading ${datasetName} dataset...`);
+async function refreshDashboardStats() {
   try {
-    const res = await fetch(`${API_BASE}/api/datasets/select`, {
+    const stats = await apiFetchJson(
+      `/api/dashboard/stats?dataset=${encodeURIComponent(STATE.activeDatasetName)}`
+    );
+    STATE.dashboardStats = stats;
+    renderDashboardStats(stats);
+  } catch (err) {
+    console.error("Dashboard stats error:", err);
+    showAlertBanner(`Failed to refresh dashboard statistics: ${err.message}`, {
+      retryFn: refreshDashboardStats
+    });
+  }
+}
+
+function buildFilterQueryParams(includeViewMode = false) {
+  const params = new URLSearchParams();
+  if (STATE.filters.faculty !== "ALL") params.set("faculty_id", STATE.filters.faculty);
+  if (STATE.filters.room !== "ALL") params.set("room_id", STATE.filters.room);
+  if (STATE.filters.course !== "ALL") params.set("course_id", STATE.filters.course);
+  if (STATE.filters.cohort !== "ALL") params.set("cohort_id", STATE.filters.cohort);
+  if (STATE.filters.day !== "ALL") params.set("day", STATE.filters.day);
+  if (includeViewMode) params.set("view_mode", STATE.viewMode);
+  return params.toString();
+}
+
+async function fetchFilteredTimetable() {
+  try {
+    const qs = buildFilterQueryParams(false);
+    const url = qs ? `/api/timetable?${qs}` : "/api/timetable";
+    const data = await apiFetchJson(url);
+
+    STATE.filteredEntries = Array.isArray(data.entries) ? data.entries : [];
+    STATE.entryById = new Map(STATE.filteredEntries.map((e) => [e.assignment_id, e]));
+    hideAlertBanner();
+    renderTimetableView();
+  } catch (err) {
+    console.error("Timetable filter error:", err);
+    showAlertBanner(`Could not load timetable: ${err.message}`, {
+      retryFn: fetchFilteredTimetable
+    });
+  }
+}
+
+async function switchDataset(datasetName) {
+  showLoading(`Switching to ${datasetName} dataset...`);
+  try {
+    const payload = await apiFetchJson("/api/datasets/select", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataset_name: datasetName })
     });
-    const payload = await res.json();
-    if (!res.ok) {
-      const msg = payload?.detail?.message || payload?.detail || "Failed to switch dataset.";
-      throw new Error(msg);
-    }
-
-    // Clear previous comparison results since dataset changed
     STATE.lastGreedyResult = null;
     STATE.lastGaResult = null;
     STATE.comparisonSummary = null;
 
     applyLoadedDataset(payload);
     hideAlertBanner();
-    await runGreedyBaseline({ navigateToTimetable: false, silent: true });
+    await runGreedyBaseline({ silent: true });
   } catch (err) {
     console.error("Dataset switch error:", err);
-    showAlertBanner(err.message);
+    showAlertBanner(err.message, { retryFn: () => switchDataset(datasetName) });
     syncDatasetSelects(STATE.activeDatasetName);
   } finally {
     hideLoading();
@@ -276,22 +432,12 @@ async function handleDatasetUpload(e) {
   const feedback = document.getElementById("uploadValidationFeedback");
   const formData = new FormData(e.target);
 
-  showLoading("Validating and loading CSV files...");
+  showLoading("Validating and loading custom CSV files...");
   try {
-    const res = await fetch(`${API_BASE}/api/datasets/upload`, {
+    const payload = await apiFetchJson("/api/datasets/upload", {
       method: "POST",
       body: formData
     });
-    const payload = await res.json();
-
-    if (!res.ok) {
-      const errs = payload?.detail?.errors || [payload?.detail || "Dataset validation failed."];
-      if (feedback) {
-        feedback.className = "upload-feedback is-error";
-        feedback.innerHTML = `<strong>Validation failed:</strong><br>${errs.map(escapeHtml).join("<br>")}`;
-      }
-      return;
-    }
 
     if (feedback) {
       feedback.className = "upload-feedback is-ok";
@@ -304,21 +450,22 @@ async function handleDatasetUpload(e) {
     STATE.comparisonSummary = null;
 
     applyLoadedDataset(payload);
-    await runGreedyBaseline({ navigateToTimetable: false, silent: true });
+    await runGreedyBaseline({ silent: true });
   } catch (err) {
     if (feedback) {
       feedback.className = "upload-feedback is-error";
-      feedback.textContent = `Upload error: ${err.message}`;
+      const errs = err.errors || [err.message];
+      feedback.innerHTML = `<strong>Validation failed:</strong><br>${errs.map(escapeHtml).join("<br>")}`;
     }
   } finally {
     hideLoading();
   }
 }
 
-async function runGreedyBaseline({ navigateToTimetable = false, silent = false } = {}) {
-  if (!silent) showLoading("Generating timetable (Greedy Algorithm)...");
+async function runGreedyBaseline({ goToTimetable = false, silent = false } = {}) {
+  if (!silent) showLoading("Generating timetable using Greedy Algorithm...");
   try {
-    const res = await fetch(`${API_BASE}/api/schedule/baseline`, {
+    const data = await apiFetchJson("/api/schedule/baseline", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -326,46 +473,38 @@ async function runGreedyBaseline({ navigateToTimetable = false, silent = false }
         dataset_name: STATE.activeDatasetName
       })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.detail?.message || "Greedy scheduling failed.");
-
     STATE.lastGreedyResult = data;
+    await applyScheduleResult(data);
     hideAlertBanner();
-    applyScheduleResult(data);
-
-    if (navigateToTimetable) {
-      switchView("timetable");
-    }
+    if (goToTimetable) switchView("timetable");
   } catch (err) {
-    console.error("Greedy baseline error:", err);
-    showAlertBanner(err.message || "Error generating Greedy timetable.");
+    console.error("Greedy error:", err);
+    showAlertBanner(`Greedy scheduling failed: ${err.message}`, {
+      retryFn: () => runGreedyBaseline({ goToTimetable })
+    });
   } finally {
     if (!silent) hideLoading();
   }
 }
 
-async function runGeneticOptimizer({ navigateToTimetable = false } = {}) {
-  showLoading("Optimizing timetable (Genetic Algorithm)...");
+async function runGeneticOptimizer({ goToTimetable = false } = {}) {
+  showLoading("Optimizing timetable using Genetic Algorithm...");
   try {
     const body = { ...STATE.gaParams, dataset_name: STATE.activeDatasetName };
-    const res = await fetch(`${API_BASE}/api/schedule/genetic`, {
+    const data = await apiFetchJson("/api/schedule/genetic", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.detail?.message || "Genetic Algorithm optimization failed.");
-
     STATE.lastGaResult = data;
+    await applyScheduleResult(data);
     hideAlertBanner();
-    applyScheduleResult(data);
-
-    if (navigateToTimetable) {
-      switchView("timetable");
-    }
+    if (goToTimetable) switchView("timetable");
   } catch (err) {
-    console.error("Genetic Algorithm error:", err);
-    showAlertBanner(err.message || "Error running Genetic Algorithm.");
+    console.error("GA error:", err);
+    showAlertBanner(`Genetic Algorithm optimization failed: ${err.message}`, {
+      retryFn: () => runGeneticOptimizer({ goToTimetable })
+    });
   } finally {
     hideLoading();
   }
@@ -375,62 +514,555 @@ async function runComparison() {
   showLoading("Comparing Greedy vs Genetic Algorithm...");
   try {
     const body = { ...STATE.gaParams, dataset_name: STATE.activeDatasetName };
-    const res = await fetch(`${API_BASE}/api/schedule/compare`, {
+    const data = await apiFetchJson("/api/schedule/compare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.detail?.message || "Algorithm comparison failed.");
-
     STATE.lastGreedyResult = data.baseline;
     STATE.lastGaResult = data.genetic;
     STATE.comparisonSummary = data.summary || null;
 
-    // Make the optimized GA schedule active so Timetable and Results stay consistent
-    applyScheduleResult(data.genetic);
+    await applyScheduleResult(data.genetic);
     renderComparisonSection();
     renderCharts();
     hideAlertBanner();
   } catch (err) {
     console.error("Comparison error:", err);
-    showAlertBanner(err.message || "Comparison failed.");
+    showAlertBanner(`Comparison failed: ${err.message}`, { retryFn: runComparison });
   } finally {
     hideLoading();
   }
 }
 
-function exportScheduleCsv() {
-  window.open(`${API_BASE}/api/export/csv`, "_blank");
+async function applyScheduleResult(data) {
+  STATE.activeAlgorithm = data.algorithm;
+  STATE.activeMetrics = data.metrics;
+  STATE.activeViolations = data.violations || [];
+
+  await Promise.all([refreshDashboardStats(), fetchFilteredTimetable()]);
+  renderResultsMetrics();
+  renderComparisonSection();
+  renderCharts();
 }
 
 // ---------------------------------------------------------------------------
-// Dataset State & Rendering
+// Filtered PDF & CSV Exports
+// ---------------------------------------------------------------------------
+
+async function exportFilteredCsv() {
+  const qs = buildFilterQueryParams(false);
+  const url = qs ? `${API_BASE}/api/export/csv?${qs}` : `${API_BASE}/api/export/csv`;
+  await downloadExportFile(url, `galgotias_timetable_${STATE.activeDatasetName}.csv`, "Exporting CSV...");
+}
+
+async function exportFilteredPdf() {
+  const qs = buildFilterQueryParams(true);
+  const url = `${API_BASE}/api/export/pdf?${qs}`;
+  await downloadExportFile(url, `galgotias_timetable_${STATE.activeDatasetName}.pdf`, "Generating printable PDF...");
+}
+
+async function downloadExportFile(url, fallbackFilename, loadingMsg) {
+  showLoading(loadingMsg);
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        detail = errJson?.detail || detail;
+      } catch {
+        // ignore non-json
+      }
+      throw new Error(detail);
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename=([^;]+)/i);
+    const filename = match ? match[1].replace(/["']/g, "").trim() : fallbackFilename;
+
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
+    hideAlertBanner();
+  } catch (err) {
+    console.error("Export failed:", err);
+    showAlertBanner(`Export failed: ${err.message}`);
+  } finally {
+    hideLoading();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard Overview Rendering
+// ---------------------------------------------------------------------------
+
+function renderDashboardStats(stats) {
+  if (!stats) return;
+  setText("kpiTotalCourses", stats.total_courses);
+  setText("kpiTotalFaculty", stats.total_faculty);
+  setText("kpiTotalRooms", stats.total_classrooms);
+  setText("kpiRequiredSessions", stats.total_required_sessions);
+  setText("kpiScheduledClasses", stats.total_scheduled_classes);
+  setText("kpiRequiredHint", `Placed into weekly slots`);
+  setText("kpiUnscheduledClasses", stats.unscheduled_classes);
+  setText("kpiConflicts", stats.scheduling_conflicts);
+  setText("kpiRoomUtil", `${stats.room_utilization_pct}%`);
+  setText("kpiFacultyWorkloadHint", `Faculty workload: ${stats.faculty_workload_pct}%`);
+
+  const conflictEl = document.getElementById("kpiConflicts");
+  if (conflictEl) {
+    conflictEl.style.color =
+      stats.scheduling_conflicts === 0 ? "var(--success-text)" : "var(--danger-text)";
+  }
+
+  const unschedEl = document.getElementById("kpiUnscheduledClasses");
+  if (unschedEl) {
+    unschedEl.style.color =
+      stats.unscheduled_classes === 0 ? "var(--success-text)" : "var(--warning-text)";
+  }
+
+  setText("dashDatasetLabel", formatDatasetLabel(stats.dataset_name));
+  setText("dashAlgoLabel", stats.algorithm || "Not generated yet");
+  setText("dashFitnessLabel", stats.fitness_score !== null ? `${stats.fitness_score} / 1000` : "--");
+  setText(
+    "dashRuntimeLabel",
+    stats.execution_time_ms !== null ? `${stats.execution_time_ms.toFixed(1)} ms` : "--"
+  );
+
+  const badge = document.getElementById("dashScheduleBadge");
+  if (badge) {
+    if (!stats.has_schedule) {
+      badge.className = "status-badge is-warning";
+      badge.textContent = "Pending";
+    } else if (stats.scheduling_conflicts === 0) {
+      badge.className = "status-badge is-success";
+      badge.textContent = "Conflict-Free";
+    } else {
+      badge.className = "status-badge is-danger";
+      badge.textContent = `${stats.scheduling_conflicts} Conflict(s)`;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Interactive Weekly Timetable Rendering (Mon–Sat, 4 Modes, Modal)
+// ---------------------------------------------------------------------------
+
+function populateFilterSelects(data) {
+  const facSel = document.getElementById("facultyFilter");
+  const roomSel = document.getElementById("roomFilter");
+  const courseSel = document.getElementById("courseFilter");
+  const cohortSel = document.getElementById("cohortFilter");
+
+  if (facSel) {
+    facSel.innerHTML =
+      `<option value="ALL">All Faculty</option>` +
+      data.faculty
+        .map((f) => `<option value="${escapeHtml(f.faculty_id)}">${escapeHtml(f.name)} (${escapeHtml(f.faculty_id)})</option>`)
+        .join("");
+  }
+
+  if (roomSel) {
+    roomSel.innerHTML =
+      `<option value="ALL">All Classrooms</option>` +
+      data.rooms
+        .map(
+          (r) =>
+            `<option value="${escapeHtml(r.room_id)}">${escapeHtml(r.room_name)} [${r.is_lab ? "Lab" : "Room"}, cap ${r.capacity}]</option>`
+        )
+        .join("");
+  }
+
+  if (courseSel) {
+    courseSel.innerHTML =
+      `<option value="ALL">All Courses</option>` +
+      data.courses
+        .map((c) => `<option value="${escapeHtml(c.course_id)}">${escapeHtml(c.course_id)} — ${escapeHtml(c.course_name)}</option>`)
+        .join("");
+  }
+
+  if (cohortSel) {
+    cohortSel.innerHTML =
+      `<option value="ALL">All Cohorts</option>` +
+      data.cohorts
+        .map((c) => `<option value="${escapeHtml(c.cohort_id)}">${escapeHtml(c.cohort_name)}</option>`)
+        .join("");
+  }
+}
+
+function clearFilters() {
+  STATE.filters = { faculty: "ALL", room: "ALL", course: "ALL", cohort: "ALL", day: "ALL" };
+  ["facultyFilter", "roomFilter", "courseFilter", "cohortFilter", "dayFilter"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "ALL";
+  });
+  fetchFilteredTimetable();
+}
+
+function getOrderedTimeslotPeriods() {
+  const slots = STATE.dataset?.timeslots || [];
+  if (slots.length === 0) {
+    return [
+      { label: "09:00 - 10:00", index: 0 },
+      { label: "10:00 - 11:00", index: 1 },
+      { label: "11:15 - 12:15", index: 2 },
+      { label: "13:30 - 14:30", index: 3 },
+      { label: "14:30 - 15:30", index: 4 }
+    ];
+  }
+  const seen = new Map();
+  [...slots]
+    .sort((a, b) => a.slot_index - b.slot_index)
+    .forEach((t) => {
+      const label = `${t.start_time} - ${t.end_time}`;
+      if (!seen.has(label)) seen.set(label, seen.size);
+    });
+  return Array.from(seen.entries()).map(([label, index]) => ({ label, index }));
+}
+
+function getCategoryClass(category) {
+  switch (category) {
+    case "Lab":
+      return "cat-lab";
+    case "Mathematics":
+      return "cat-math";
+    case "Electronics":
+      return "cat-elec";
+    case "Engineering & Science":
+      return "cat-eng";
+    case "Computer Science":
+      return "cat-cs";
+    default:
+      return "cat-core";
+  }
+}
+
+function renderTimetableView() {
+  const entries = STATE.filteredEntries || [];
+  setText("filteredSessionsCount", `${entries.length} ${entries.length === 1 ? "class" : "classes"} displayed`);
+
+  const badge = document.getElementById("ttStatusBadge");
+  if (badge && STATE.activeMetrics) {
+    if (STATE.activeMetrics.hard_violations_count === 0) {
+      badge.className = "status-badge is-success";
+      badge.textContent = "Conflict-Free";
+    } else {
+      badge.className = "status-badge is-danger";
+      badge.textContent = `${STATE.activeMetrics.hard_violations_count} Conflict(s)`;
+    }
+  }
+
+  // Active filter summary text
+  const parts = [];
+  if (STATE.filters.faculty !== "ALL") parts.push(`Faculty: ${STATE.filters.faculty}`);
+  if (STATE.filters.room !== "ALL") parts.push(`Room: ${STATE.filters.room}`);
+  if (STATE.filters.course !== "ALL") parts.push(`Course: ${STATE.filters.course}`);
+  if (STATE.filters.cohort !== "ALL") parts.push(`Cohort: ${STATE.filters.cohort}`);
+  if (STATE.filters.day !== "ALL") parts.push(`Day: ${DAY_LABELS[STATE.filters.day] || STATE.filters.day}`);
+  setText("activeFilterSummary", parts.length > 0 ? `(${parts.join(" • ")})` : "");
+
+  const gridCard = document.getElementById("timetableGridCard");
+  const groupedBox = document.getElementById("groupedScheduleContainer");
+
+  const shouldGroup =
+    (STATE.viewMode === "faculty" && STATE.filters.faculty === "ALL") ||
+    (STATE.viewMode === "room" && STATE.filters.room === "ALL") ||
+    (STATE.viewMode === "cohort" && STATE.filters.cohort === "ALL");
+
+  if (shouldGroup) {
+    gridCard?.classList.add("hidden");
+    groupedBox?.classList.remove("hidden");
+    renderGroupedSchedule(STATE.viewMode, entries);
+  } else {
+    groupedBox?.classList.add("hidden");
+    gridCard?.classList.remove("hidden");
+    renderWeeklyGrid(entries);
+  }
+}
+
+function renderWeeklyGrid(entries) {
+  const thead = document.getElementById("timetableHead");
+  const tbody = document.getElementById("timetableBody");
+  if (!thead || !tbody) return;
+
+  const displayDays =
+    STATE.filters.day !== "ALL" && DAY_LABELS[STATE.filters.day]
+      ? [STATE.filters.day]
+      : ORDERED_DAYS;
+
+  thead.innerHTML = `
+    <tr>
+      <th class="col-time">Time Slot</th>
+      ${displayDays.map((d) => `<th>${DAY_LABELS[d]}</th>`).join("")}
+    </tr>
+  `;
+
+  if (entries.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="${displayDays.length + 1}" class="empty-table-msg">
+          No scheduled classes match the current filters. Try clearing filters or generating a timetable.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  const periods = getOrderedTimeslotPeriods();
+  const periodMap = new Map(periods.map((p) => [p.label, p.index]));
+
+  const gridMap = {};
+  entries.forEach((entry) => {
+    const label = `${entry.start_time} - ${entry.end_time}`;
+    const pIdx = periodMap.has(label) ? periodMap.get(label) : 0;
+    const key = `${entry.day}_${pIdx}`;
+    if (!gridMap[key]) gridMap[key] = [];
+    gridMap[key].push(entry);
+  });
+
+  tbody.innerHTML = "";
+  periods.forEach((slot, slotIdx) => {
+    const tr = document.createElement("tr");
+
+    const timeTd = document.createElement("td");
+    timeTd.className = "time-cell";
+    timeTd.innerHTML = `
+      ${escapeHtml(slot.label)}
+      <span class="time-period-label">Period ${slotIdx + 1}</span>
+    `;
+    tr.appendChild(timeTd);
+
+    displayDays.forEach((day) => {
+      const td = document.createElement("td");
+      const sessions = gridMap[`${day}_${slotIdx}`] || [];
+
+      if (sessions.length === 0) {
+        td.innerHTML = `<div class="empty-slot">&mdash;</div>`;
+      } else {
+        const list = document.createElement("div");
+        list.className = "slot-sessions";
+        sessions.forEach((entry) => list.appendChild(buildClassCard(entry)));
+        td.appendChild(list);
+      }
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+}
+
+function buildClassCard(entry) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `class-card ${getCategoryClass(entry.course_category)}`;
+  btn.setAttribute("data-assignment-id", entry.assignment_id);
+  btn.innerHTML = `
+    <div class="class-card-top">
+      <span class="class-code">${escapeHtml(entry.course_id)}</span>
+      <span class="class-time-pill">${escapeHtml(entry.start_time)}–${escapeHtml(entry.end_time)}</span>
+    </div>
+    <div class="class-name">${escapeHtml(entry.course_name)}</div>
+    <div class="class-meta">
+      <span><strong>Room:</strong> ${escapeHtml(entry.room_name)}</span>
+      <span><strong>Faculty:</strong> ${escapeHtml(entry.faculty_name)}</span>
+      <span><strong>Cohort:</strong> ${escapeHtml(entry.cohort_name)}</span>
+    </div>
+  `;
+  btn.addEventListener("click", () => openDetailModal(entry));
+  return btn;
+}
+
+function renderGroupedSchedule(mode, entries) {
+  const container = document.getElementById("groupedScheduleContainer");
+  if (!container || !STATE.dataset) return;
+
+  const dayRank = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const sortEntries = (list) =>
+    [...list].sort((a, b) => {
+      const d = (dayRank[a.day] || 9) - (dayRank[b.day] || 9);
+      return d !== 0 ? d : a.start_time.localeCompare(b.start_time);
+    });
+
+  let groups = [];
+  if (mode === "faculty") {
+    groups = STATE.dataset.faculty.map((f) => ({
+      id: f.faculty_id,
+      title: f.name,
+      sub: `${f.department} • Max ${f.max_hours_per_week} hrs/wk`,
+      items: sortEntries(entries.filter((e) => e.faculty_id === f.faculty_id)),
+      filterKey: "faculty"
+    }));
+  } else if (mode === "room") {
+    groups = STATE.dataset.rooms.map((r) => ({
+      id: r.room_id,
+      title: `${r.room_name} (${r.room_id})`,
+      sub: `${r.building} • Capacity ${r.capacity} • ${r.is_lab ? "Lab" : "Lecture Hall"}`,
+      items: sortEntries(entries.filter((e) => e.room_id === r.room_id)),
+      filterKey: "room"
+    }));
+  } else {
+    groups = STATE.dataset.cohorts.map((c) => ({
+      id: c.cohort_id,
+      title: c.cohort_name,
+      sub: `${c.department} • ${c.size} students`,
+      items: sortEntries(entries.filter((e) => e.cohort_id === c.cohort_id)),
+      filterKey: "cohort"
+    }));
+  }
+
+  container.innerHTML = "";
+  groups.forEach((g) => {
+    const card = document.createElement("div");
+    card.className = "entity-card";
+
+    const header = document.createElement("div");
+    header.className = "entity-card-header";
+    header.innerHTML = `
+      <div>
+        <div class="entity-card-title">${escapeHtml(g.title)}</div>
+        <div class="entity-card-sub">${escapeHtml(g.sub)}</div>
+      </div>
+      <span class="status-badge">${g.items.length} classes</span>
+    `;
+    card.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "entity-card-body";
+    if (g.items.length === 0) {
+      body.innerHTML = `<p class="muted-text" style="padding:0.5rem 0;">No classes assigned for current filters.</p>`;
+    } else {
+      g.items.forEach((entry) => {
+        const entryBtn = buildClassCard(entry);
+        const top = entryBtn.querySelector(".class-time-pill");
+        if (top) top.textContent = `${entry.day} ${entry.start_time}–${entry.end_time}`;
+        body.appendChild(entryBtn);
+      });
+    }
+    card.appendChild(body);
+    container.appendChild(card);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Read-Only Class Details Modal
+// ---------------------------------------------------------------------------
+
+function openDetailModal(entry) {
+  const modal = document.getElementById("classDetailModal");
+  const body = document.getElementById("classDetailBody");
+  if (!modal || !body) return;
+
+  setText("detailCategoryBadge", entry.course_category || (entry.requires_lab ? "Lab" : "Course"));
+  setText("detailModalTitle", `${entry.course_id} — ${entry.course_name}`);
+
+  const violationsHtml =
+    entry.related_violations && entry.related_violations.length > 0
+      ? entry.related_violations
+          .map(
+            (v) => `
+            <div class="violation-item${v.violation_type === "HARD" ? " is-hard" : ""}">
+              <span class="violation-tag">${escapeHtml(v.violation_type)}</span>
+              <strong>${escapeHtml(v.code)}:</strong> ${escapeHtml(v.description)}
+            </div>
+          `
+          )
+          .join("")
+      : `<div class="status-badge is-success">No scheduling conflicts detected for this session</div>`;
+
+  body.innerHTML = `
+    <div>
+      <div class="detail-section-title">Scheduled Day &amp; Time</div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <span class="detail-box-label">Day</span>
+          <span class="detail-box-value">${escapeHtml(DAY_LABELS[entry.day] || entry.day)}</span>
+        </div>
+        <div class="detail-box">
+          <span class="detail-box-label">Time Slot</span>
+          <span class="detail-box-value">${escapeHtml(entry.start_time)} – ${escapeHtml(entry.end_time)}</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="detail-section-title">Course Details</div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <span class="detail-box-label">Course Code &amp; Credits</span>
+          <span class="detail-box-value">${escapeHtml(entry.course_id)} (${entry.course_credits} credits)</span>
+        </div>
+        <div class="detail-box">
+          <span class="detail-box-label">Session Type</span>
+          <span class="detail-box-value">${entry.requires_lab ? "Laboratory Session" : "Lecture Session"}</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="detail-section-title">Faculty Information</div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <span class="detail-box-label">Instructor</span>
+          <span class="detail-box-value">${escapeHtml(entry.faculty_name)} (${escapeHtml(entry.faculty_id)})</span>
+        </div>
+        <div class="detail-box">
+          <span class="detail-box-label">Department &amp; Limit</span>
+          <span class="detail-box-value">${escapeHtml(entry.faculty_department || "N/A")} • ${entry.faculty_max_hours} hrs/wk</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="detail-section-title">Classroom &amp; Student Cohort</div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <span class="detail-box-label">Classroom</span>
+          <span class="detail-box-value">${escapeHtml(entry.room_name)} (${escapeHtml(entry.room_building || entry.room_id)}, cap ${entry.room_capacity})</span>
+        </div>
+        <div class="detail-box">
+          <span class="detail-box-label">Student Cohort</span>
+          <span class="detail-box-value">${escapeHtml(entry.cohort_name)} (${entry.cohort_size} students)</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="detail-section-title">Relevant Constraints</div>
+      <div class="violations-list">${violationsHtml}</div>
+    </div>
+  `;
+
+  modal.classList.remove("hidden");
+}
+
+function closeDetailModal() {
+  document.getElementById("classDetailModal")?.classList.add("hidden");
+}
+
+// ---------------------------------------------------------------------------
+// Optimization Results & Dataset Rendering
 // ---------------------------------------------------------------------------
 
 function applyLoadedDataset(data) {
   STATE.dataset = data;
   STATE.activeDatasetName = data.dataset_name || "default";
-  STATE.filters = { cohort: "ALL", faculty: "ALL", room: "ALL" };
+  STATE.filters = { faculty: "ALL", room: "ALL", course: "ALL", cohort: "ALL", day: "ALL" };
 
-  // Build readable lookup maps for timetable cards
-  STATE.lookups.faculty = new Map(data.faculty.map((f) => [f.faculty_id, f]));
-  STATE.lookups.rooms = new Map(data.rooms.map((r) => [r.room_id, r]));
-  STATE.lookups.cohorts = new Map(data.cohorts.map((c) => [c.cohort_id, c]));
-
-  if (STATE.activeDatasetName === "custom") {
-    ensureCustomOptionExists();
-  }
+  if (STATE.activeDatasetName === "custom") ensureCustomOptionExists();
   syncDatasetSelects(STATE.activeDatasetName);
 
-  // Update Home summary
-  setText("homeStatCourses", data.courses_count);
-  setText("homeStatFaculty", data.faculty_count);
-  setText("homeStatRooms", data.rooms_count);
-  setText("homeStatCohorts", data.cohorts_count);
-
-  // Update Dataset & Validation page
   updateDatasetValidationStatus(data);
+  setText("kpiTotalCourses", data.courses_count);
+  setText("kpiTotalFaculty", data.faculty_count);
+  setText("kpiTotalRooms", data.rooms_count);
+  setText("kpiRequiredSessions", data.total_required_sessions);
   setText("dsCoursesCount", data.courses_count);
   setText("dsRoomsCount", data.rooms_count);
   setText("dsFacultyCount", data.faculty_count);
@@ -439,12 +1071,10 @@ function applyLoadedDataset(data) {
 
   populateFilterSelects(data);
   renderDatasetTable(STATE.activeDatasetSubtab);
-  renderComparisonSection();
-  renderCharts();
 }
 
 function ensureCustomOptionExists() {
-  ["homeDatasetSelect", "datasetPageSelect"].forEach((id) => {
+  ["topbarDatasetSelect", "datasetPageSelect"].forEach((id) => {
     const sel = document.getElementById(id);
     if (!sel) return;
     if (![...sel.options].some((o) => o.value === "custom")) {
@@ -457,7 +1087,7 @@ function ensureCustomOptionExists() {
 }
 
 function syncDatasetSelects(name) {
-  ["homeDatasetSelect", "datasetPageSelect"].forEach((id) => {
+  ["topbarDatasetSelect", "datasetPageSelect"].forEach((id) => {
     const sel = document.getElementById(id);
     if (sel) sel.value = name;
   });
@@ -486,23 +1116,23 @@ function renderDatasetTable(category) {
   const tbody = document.getElementById("datasetTbody");
   if (!thead || !tbody || !STATE.dataset) return;
 
+  const facMap = new Map(STATE.dataset.faculty.map((f) => [f.faculty_id, f.name]));
+  const cohMap = new Map(STATE.dataset.cohorts.map((c) => [c.cohort_id, c.cohort_name]));
+
   if (category === "courses") {
-    thead.innerHTML = `<tr><th>Code</th><th>Course Name</th><th>Cohort</th><th>Faculty</th><th>Credits</th><th>Lab Required</th></tr>`;
+    thead.innerHTML = `<tr><th>Code</th><th>Course Name</th><th>Cohort</th><th>Faculty</th><th>Credits</th><th>Lab</th></tr>`;
     tbody.innerHTML = STATE.dataset.courses
-      .map((c) => {
-        const fac = STATE.lookups.faculty.get(c.faculty_id);
-        const coh = STATE.lookups.cohorts.get(c.cohort_id);
-        return `
-          <tr>
-            <td><strong>${escapeHtml(c.course_id)}</strong></td>
-            <td>${escapeHtml(c.course_name)}</td>
-            <td>${escapeHtml(coh ? coh.cohort_name : c.cohort_id)}</td>
-            <td>${escapeHtml(fac ? fac.name : c.faculty_id)}</td>
-            <td>${c.credits}</td>
-            <td>${c.requires_lab ? "Yes" : "No"}</td>
-          </tr>
-        `;
-      })
+      .map(
+        (c) => `
+        <tr>
+          <td><strong>${escapeHtml(c.course_id)}</strong></td>
+          <td>${escapeHtml(c.course_name)}</td>
+          <td>${escapeHtml(cohMap.get(c.cohort_id) || c.cohort_id)}</td>
+          <td>${escapeHtml(facMap.get(c.faculty_id) || c.faculty_id)}</td>
+          <td>${c.credits}</td>
+          <td>${c.requires_lab ? "Yes" : "No"}</td>
+        </tr>`
+      )
       .join("");
   } else if (category === "rooms") {
     thead.innerHTML = `<tr><th>Room ID</th><th>Room Name</th><th>Capacity</th><th>Type</th><th>Building</th></tr>`;
@@ -515,12 +1145,11 @@ function renderDatasetTable(category) {
           <td>${r.capacity} seats</td>
           <td>${r.is_lab ? "Lab" : "Lecture Hall"}</td>
           <td>${escapeHtml(r.building)}</td>
-        </tr>
-      `
+        </tr>`
       )
       .join("");
   } else if (category === "faculty") {
-    thead.innerHTML = `<tr><th>Faculty ID</th><th>Name</th><th>Department</th><th>Max Hours / Week</th><th>Available Days</th></tr>`;
+    thead.innerHTML = `<tr><th>Faculty ID</th><th>Name</th><th>Department</th><th>Max Hrs/Wk</th><th>Available Days</th></tr>`;
     tbody.innerHTML = STATE.dataset.faculty
       .map(
         (f) => `
@@ -530,8 +1159,7 @@ function renderDatasetTable(category) {
           <td>${escapeHtml(f.department)}</td>
           <td>${f.max_hours_per_week} hrs</td>
           <td>${escapeHtml(f.available_days.join(", "))}</td>
-        </tr>
-      `
+        </tr>`
       )
       .join("");
   } else if (category === "cohorts") {
@@ -544,8 +1172,7 @@ function renderDatasetTable(category) {
           <td>${escapeHtml(c.cohort_name)}</td>
           <td>${c.size}</td>
           <td>${escapeHtml(c.department)}</td>
-        </tr>
-      `
+        </tr>`
       )
       .join("");
   } else if (category === "timeslots") {
@@ -555,203 +1182,15 @@ function renderDatasetTable(category) {
         (t) => `
         <tr>
           <td><strong>${escapeHtml(t.timeslot_id)}</strong></td>
-          <td>${escapeHtml(t.day)}</td>
+          <td>${escapeHtml(DAY_LABELS[t.day] || t.day)}</td>
           <td>${escapeHtml(t.start_time)}</td>
           <td>${escapeHtml(t.end_time)}</td>
           <td>${t.slot_index + 1}</td>
-        </tr>
-      `
+        </tr>`
       )
       .join("");
   }
 }
-
-// ---------------------------------------------------------------------------
-// Schedule & Timetable Rendering
-// ---------------------------------------------------------------------------
-
-function applyScheduleResult(data) {
-  STATE.activeAlgorithm = data.algorithm;
-  STATE.activeSchedule = data.assignments || [];
-  STATE.activeMetrics = data.metrics;
-  STATE.activeViolations = data.violations || [];
-
-  renderTimetable();
-  renderResultsMetrics();
-  renderComparisonSection();
-  renderCharts();
-}
-
-function populateFilterSelects(data) {
-  const cohortSel = document.getElementById("cohortFilter");
-  const facultySel = document.getElementById("facultyFilter");
-  const roomSel = document.getElementById("roomFilter");
-
-  if (cohortSel) {
-    cohortSel.innerHTML = `<option value="ALL">All Cohorts</option>` +
-      data.cohorts
-        .map((c) => `<option value="${escapeHtml(c.cohort_id)}">${escapeHtml(c.cohort_name)}</option>`)
-        .join("");
-  }
-
-  if (facultySel) {
-    facultySel.innerHTML = `<option value="ALL">All Faculty</option>` +
-      data.faculty
-        .map((f) => `<option value="${escapeHtml(f.faculty_id)}">${escapeHtml(f.name)}</option>`)
-        .join("");
-  }
-
-  if (roomSel) {
-    roomSel.innerHTML = `<option value="ALL">All Rooms</option>` +
-      data.rooms
-        .map(
-          (r) =>
-            `<option value="${escapeHtml(r.room_id)}">${escapeHtml(r.room_name)} (${r.is_lab ? "Lab" : "Room"}, cap ${r.capacity})</option>`
-        )
-        .join("");
-  }
-}
-
-function resetFilters() {
-  STATE.filters = { cohort: "ALL", faculty: "ALL", room: "ALL" };
-  ["cohortFilter", "facultyFilter", "roomFilter"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = "ALL";
-  });
-  renderTimetable();
-}
-
-function getOrderedTimeslotPeriods() {
-  const slots = STATE.dataset?.timeslots || [];
-  if (slots.length === 0) {
-    return [
-      { label: "09:00 - 10:00", index: 0 },
-      { label: "10:00 - 11:00", index: 1 },
-      { label: "11:15 - 12:15", index: 2 },
-      { label: "13:30 - 14:30", index: 3 },
-      { label: "14:30 - 15:30", index: 4 }
-    ];
-  }
-  const seen = new Map();
-  const sorted = [...slots].sort((a, b) => a.slot_index - b.slot_index);
-  sorted.forEach((t) => {
-    const label = `${t.start_time} - ${t.end_time}`;
-    if (!seen.has(label)) {
-      seen.set(label, seen.size);
-    }
-  });
-  return Array.from(seen.entries()).map(([label, index]) => ({ label, index }));
-}
-
-function renderTimetable() {
-  const tbody = document.getElementById("timetableBody");
-  if (!tbody) return;
-
-  const assignments = STATE.activeSchedule || [];
-  const { cohort, faculty, room } = STATE.filters;
-  const hasFilter = cohort !== "ALL" || faculty !== "ALL" || room !== "ALL";
-
-  document.getElementById("resetFiltersBtn")?.classList.toggle("hidden", !hasFilter);
-
-  const filtered = assignments.filter((a) => {
-    if (cohort !== "ALL" && a.cohort_id !== cohort) return false;
-    if (faculty !== "ALL" && a.faculty_id !== faculty) return false;
-    if (room !== "ALL" && a.room_id !== room) return false;
-    return true;
-  });
-
-  setText("filteredSessionsCount", `${filtered.length} ${filtered.length === 1 ? "class" : "classes"}`);
-
-  if (STATE.activeAlgorithm && STATE.activeMetrics) {
-    setText(
-      "timetableSubtitle",
-      `Generated with ${STATE.activeAlgorithm} on the ${formatDatasetLabel(STATE.activeDatasetName)} dataset.`
-    );
-    const badge = document.getElementById("ttStatusBadge");
-    if (badge) {
-      if (STATE.activeMetrics.hard_violations_count === 0) {
-        badge.className = "status-badge is-success";
-        badge.textContent = "Conflict-Free";
-      } else {
-        badge.className = "status-badge is-danger";
-        badge.textContent = `${STATE.activeMetrics.hard_violations_count} Conflict(s)`;
-      }
-    }
-  }
-
-  const periods = getOrderedTimeslotPeriods();
-  const periodMap = new Map(periods.map((p) => [p.label, p.index]));
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-
-  const gridMap = {};
-  filtered.forEach((a) => {
-    const label = `${a.start_time} - ${a.end_time}`;
-    const pIdx = periodMap.has(label) ? periodMap.get(label) : 0;
-    const key = `${a.day}_${pIdx}`;
-    if (!gridMap[key]) gridMap[key] = [];
-    gridMap[key].push(a);
-  });
-
-  tbody.innerHTML = "";
-  periods.forEach((slot, slotIdx) => {
-    const tr = document.createElement("tr");
-
-    const timeTd = document.createElement("td");
-    timeTd.className = "time-cell";
-    timeTd.innerHTML = `
-      ${escapeHtml(slot.label)}
-      <span class="time-period-label">Period ${slotIdx + 1}</span>
-    `;
-    tr.appendChild(timeTd);
-
-    days.forEach((day) => {
-      const td = document.createElement("td");
-      const sessions = gridMap[`${day}_${slotIdx}`] || [];
-
-      if (sessions.length === 0) {
-        td.innerHTML = `<div class="empty-slot">&mdash;</div>`;
-      } else {
-        const list = document.createElement("div");
-        list.className = "slot-sessions";
-
-        sessions.forEach((s) => {
-          const roomObj = STATE.lookups.rooms.get(s.room_id);
-          const facObj = STATE.lookups.faculty.get(s.faculty_id);
-          const cohObj = STATE.lookups.cohorts.get(s.cohort_id);
-
-          const roomText = roomObj ? `${roomObj.room_name} (${s.room_id})` : s.room_id;
-          const facText = facObj ? facObj.name : s.faculty_id;
-          const cohText = cohObj ? cohObj.cohort_name : s.cohort_id;
-
-          const card = document.createElement("div");
-          card.className = `class-card${s.requires_lab ? " is-lab" : ""}`;
-          card.innerHTML = `
-            <div class="class-card-top">
-              <span class="class-code">${escapeHtml(s.course_id)}</span>
-              ${s.requires_lab ? `<span class="class-type-tag">Lab</span>` : ""}
-            </div>
-            <div class="class-name">${escapeHtml(s.course_name)}</div>
-            <div class="class-details">
-              <div class="class-detail-row"><span class="class-detail-label">Room:</span><span>${escapeHtml(roomText)}</span></div>
-              <div class="class-detail-row"><span class="class-detail-label">Faculty:</span><span>${escapeHtml(facText)}</span></div>
-              <div class="class-detail-row"><span class="class-detail-label">Cohort:</span><span>${escapeHtml(cohText)}</span></div>
-            </div>
-          `;
-          list.appendChild(card);
-        });
-
-        td.appendChild(list);
-      }
-      tr.appendChild(td);
-    });
-
-    tbody.appendChild(tr);
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Optimization Results & Charts
-// ---------------------------------------------------------------------------
 
 function renderResultsMetrics() {
   const m = STATE.activeMetrics;
@@ -772,7 +1211,6 @@ function renderResultsMetrics() {
     hardEl.style.color = m.hard_violations_count === 0 ? "var(--success-text)" : "var(--danger-text)";
   }
 
-  // Render violations list
   const violBadge = document.getElementById("resultsViolationBadge");
   const violList = document.getElementById("resultsViolationsList");
   const violations = STATE.activeViolations || [];
@@ -800,8 +1238,7 @@ function renderResultsMetrics() {
           <div class="violation-item${v.violation_type === "HARD" ? " is-hard" : ""}">
             <span class="violation-tag">${escapeHtml(v.violation_type)}</span>
             <strong>${escapeHtml(v.code)}:</strong> ${escapeHtml(v.description)}
-          </div>
-        `
+          </div>`
         )
         .join("");
     }
@@ -829,12 +1266,14 @@ function renderComparisonSection() {
 
   if (base && ga) {
     const diff = (ga.fitness_score - base.fitness_score).toFixed(2);
-    const winner = STATE.comparisonSummary?.winner || (ga.fitness_score >= base.fitness_score ? "Genetic Algorithm" : "Greedy Algorithm");
+    const winner =
+      STATE.comparisonSummary?.winner ||
+      (ga.fitness_score >= base.fitness_score ? "Genetic Algorithm" : "Greedy Algorithm");
     if (summaryEl) {
       summaryEl.textContent =
         ga.fitness_score >= base.fitness_score
           ? `Genetic Algorithm improved fitness by +${diff} points over Greedy.`
-          : `Greedy achieved a higher fitness score by ${Math.abs(Number(diff)).toFixed(2)} points on this run.`;
+          : `Greedy achieved a higher fitness score by ${Math.abs(Number(diff)).toFixed(2)} points.`;
     }
     if (winnerBadge) {
       winnerBadge.className = "status-badge is-success";
@@ -843,11 +1282,9 @@ function renderComparisonSection() {
     }
   } else {
     if (summaryEl) {
-      summaryEl.textContent = "Click \"Compare Greedy vs Genetic Algorithm\" to evaluate both algorithms side by side.";
+      summaryEl.textContent = 'Click "Compare Greedy vs Genetic Algorithm" to evaluate both algorithms side by side.';
     }
-    if (winnerBadge) {
-      winnerBadge.classList.add("hidden");
-    }
+    if (winnerBadge) winnerBadge.classList.add("hidden");
   }
 }
 
@@ -880,7 +1317,6 @@ function renderComparisonBarChart() {
   const chartH = h - padTop - padBottom;
   const maxVal = 1000;
 
-  // Grid lines & Y-axis labels
   ctx.strokeStyle = "#E2E8F0";
   ctx.lineWidth = 1;
   ctx.fillStyle = "#64748B";
@@ -904,19 +1340,16 @@ function renderComparisonBarChart() {
 
   const slotW = chartW / bars.length;
   const barW = Math.min(84, slotW * 0.45);
-
   ctx.textAlign = "center";
+
   bars.forEach((bar, idx) => {
     const centerX = padLeft + slotW * idx + slotW / 2;
     const x = centerX - barW / 2;
-
     if (bar.value !== undefined) {
       const barH = Math.max(2, (Math.min(bar.value, maxVal) / maxVal) * chartH);
       const y = padTop + chartH - barH;
-
       ctx.fillStyle = bar.color;
       ctx.fillRect(x, y, barW, barH);
-
       ctx.fillStyle = "#0F172A";
       ctx.font = "600 12px Inter, sans-serif";
       ctx.fillText(String(bar.value), centerX, y - 6);
@@ -925,7 +1358,6 @@ function renderComparisonBarChart() {
       ctx.font = "11px Inter, sans-serif";
       ctx.fillText("Not run yet", centerX, padTop + chartH - 12);
     }
-
     ctx.fillStyle = "#475569";
     ctx.font = "12px Inter, sans-serif";
     ctx.fillText(bar.label, centerX, h - 12);
@@ -956,7 +1388,6 @@ function renderConvergenceChart(history) {
   const minFit = Math.min(...history.map((pt) => pt.avg_fitness ?? pt.best_fitness), 0);
   const span = maxFit - minFit || 1;
 
-  // Grid & Y labels
   ctx.strokeStyle = "#E2E8F0";
   ctx.lineWidth = 1;
   ctx.fillStyle = "#64748B";
@@ -969,14 +1400,10 @@ function renderConvergenceChart(history) {
     ctx.moveTo(padLeft, y);
     ctx.lineTo(w - padRight, y);
     ctx.stroke();
-
-    const val = Math.round(maxFit - (span / 4) * i);
-    ctx.fillText(String(val), padLeft - 8, y + 4);
+    ctx.fillText(String(Math.round(maxFit - (span / 4) * i)), padLeft - 8, y + 4);
   }
 
-  // X axis label
   ctx.textAlign = "center";
-  ctx.fillStyle = "#64748B";
   const lastGen = history[history.length - 1]?.generation ?? history.length;
   ctx.fillText(`Generations (1 to ${lastGen})`, padLeft + chartW / 2, h - 10);
 
@@ -999,9 +1426,7 @@ function drawLine(ctx, points, color, width, dashed) {
   ctx.setLineDash(dashed ? [4, 4] : []);
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x, points[i].y);
-  }
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
   ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -1012,10 +1437,6 @@ function drawEmptyCanvasMessage(ctx, w, h, message) {
   ctx.textAlign = "center";
   ctx.fillText(message, w / 2, h / 2);
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function setText(id, value) {
   const el = document.getElementById(id);

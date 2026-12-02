@@ -1,0 +1,46 @@
+Assignment ID,Course ID,Course Name,Cohort ID,Faculty ID,Room ID,Timeslot ID,Day,Start Time,End Time,Lab Required
+GA_CS201_1_4e49,CS201,Data Structures & Algorithms,CSE-A,F01,R102,MON_3,Mon,11:15,12:15,False
+GA_CS201_2_a0dd,CS201,Data Structures & Algorithms,CSE-A,F01,R102,FRI_3,Fri,11:15,12:15,False
+GA_CS201_3_f25a,CS201,Data Structures & Algorithms,CSE-A,F01,R201,MON_2,Mon,10:00,11:00,False
+GA_CS201L_4_3056,CS201L,DSA Practical Lab,CSE-A,F01,LAB301,TUE_4,Tue,13:30,14:30,True
+GA_CS201L_5_cd34,CS201L,DSA Practical Lab,CSE-A,F01,LAB301,THU_3,Thu,11:15,12:15,True
+GA_CS202_6_4172,CS202,Database Management Systems,CSE-A,F02,R102,TUE_5,Tue,14:30,15:30,False
+GA_CS202_7_188f,CS202,Database Management Systems,CSE-A,F02,R102,THU_4,Thu,13:30,14:30,False
+GA_CS202_8_5caf,CS202,Database Management Systems,CSE-A,F02,R102,MON_4,Mon,13:30,14:30,False
+GA_CS203_9_1c4c,CS203,Operating Systems,CSE-A,F04,R102,WED_3,Wed,11:15,12:15,False
+GA_CS203_10_cf88,CS203,Operating Systems,CSE-A,F04,R201,TUE_3,Tue,11:15,12:15,False
+GA_CS203_11_33ae,CS203,Operating Systems,CSE-A,F04,R201,FRI_2,Fri,10:00,11:00,False
+GA_CS204_12_6772,CS204,Discrete Mathematics,CSE-A,F06,R201,WED_2,Wed,10:00,11:00,False
+GA_CS204_13_9409,CS204,Discrete Mathematics,CSE-A,F06,R102,MON_1,Mon,09:00,10:00,False
+GA_CS204_14_0209,CS204,Discrete Mathematics,CSE-A,F06,R102,FRI_1,Fri,09:00,10:00,False
+GA_CS201-B_15_1d27,CS201-B,Data Structures & Algorithms,CSE-B,F01,R102,TUE_3,Tue,11:15,12:15,False
+GA_CS201-B_16_8a31,CS201-B,Data Structures & Algorithms,CSE-B,F01,R102,THU_2,Thu,10:00,11:00,False
+GA_CS201-B_17_081a,CS201-B,Data Structures & Algorithms,CSE-B,F01,R201,MON_1,Mon,09:00,10:00,False
+GA_CS201L-B_18_2df8,CS201L-B,DSA Practical Lab,CSE-B,F01,LAB301,THU_1,Thu,09:00,10:00,True
+GA_CS201L-B_19_e5c5,CS201L-B,DSA Practical Lab,CSE-B,F01,LAB302,WED_2,Wed,10:00,11:00,True
+GA_CS202-B_20_f9a0,CS202-B,Database Management Systems,CSE-B,F02,R201,TUE_4,Tue,13:30,14:30,False
+GA_CS202-B_21_0e62,CS202-B,Database Management Systems,CSE-B,F02,R201,WED_1,Wed,09:00,10:00,False
+GA_CS202-B_22_28ab,CS202-B,Database Management Systems,CSE-B,F02,R201,MON_3,Mon,11:15,12:15,False
+GA_CS203-B_23_31ce,CS203-B,Operating Systems,CSE-B,F04,R201,THU_3,Thu,11:15,12:15,False
+GA_CS203-B_24_b3e9,CS203-B,Operating Systems,CSE-B,F04,R201,TUE_2,Tue,10:00,11:00,False
+GA_CS203-B_25_9b44,CS203-B,Operating Systems,CSE-B,F04,R201,FRI_1,Fri,09:00,10:00,False
+GA_CS205-B_26_b2b6,CS205-B,Computer Architecture,CSE-B,F06,R102,MON_2,Mon,10:00,11:00,False
+GA_CS205-B_27_2903,CS205-B,Computer Architecture,CSE-B,F06,R102,FRI_2,Fri,10:00,11:00,False
+GA_CS205-B_28_187b,CS205-B,Computer Architecture,CSE-B,F06,R201,WED_3,Wed,11:15,12:15,False
+GA_EC201_29_ff48,EC201,Signals & Systems,ECE-A,F03,R202,FRI_1,Fri,09:00,10:00,False
+GA_EC201_30_5389,EC201,Signals & Systems,ECE-A,F03,R202,TUE_1,Tue,09:00,10:00,False
+GA_EC201_31_ab87,EC201,Signals & Systems,ECE-A,F03,R202,WED_3,Wed,11:15,12:15,False
+GA_EC202_32_975c,EC202,Analog Circuits,ECE-A,F03,R102,THU_3,Thu,11:15,12:15,False
+GA_EC202_33_2ab9,EC202,Analog Circuits,ECE-A,F03,R202,WED_4,Wed,13:30,14:30,False
+GA_EC202_34_7e34,EC202,Analog Circuits,ECE-A,F03,R202,MON_1,Mon,09:00,10:00,False
+GA_EC202L_35_2929,EC202L,Circuit Simulation Lab,ECE-A,F03,LAB302,FRI_2,Fri,10:00,11:00,True
+GA_EC202L_36_4af7,EC202L,Circuit Simulation Lab,ECE-A,F03,LAB302,TUE_2,Tue,10:00,11:00,True
+GA_ME201_37_02d7,ME201,Thermodynamics,ME-A,F05,R202,THU_2,Thu,10:00,11:00,False
+GA_ME201_38_ae41,ME201,Thermodynamics,ME-A,F05,R202,FRI_2,Fri,10:00,11:00,False
+GA_ME201_39_a4b8,ME201,Thermodynamics,ME-A,F05,R202,MON_4,Mon,13:30,14:30,False
+GA_ME202_40_749e,ME202,Fluid Mechanics,ME-A,F05,R202,MON_3,Mon,11:15,12:15,False
+GA_ME202_41_8b39,ME202,Fluid Mechanics,ME-A,F05,R202,FRI_4,Fri,13:30,14:30,False
+GA_ME202_42_1ca9,ME202,Fluid Mechanics,ME-A,F05,R202,TUE_4,Tue,13:30,14:30,False
+GA_ME203_43_e754,ME203,Manufacturing Processes,ME-A,F05,R202,THU_3,Thu,11:15,12:15,False
+GA_ME203_44_1f14,ME203,Manufacturing Processes,ME-A,F05,R202,FRI_3,Fri,11:15,12:15,False
+GA_ME203_45_f622,ME203,Manufacturing Processes,ME-A,F05,R202,WED_5,Wed,14:30,15:30,False
