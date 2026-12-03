@@ -1,7 +1,9 @@
 name: CD — Production Deployment (Render)
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI — Lint, Test, Coverage, E2E & Docker Build"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch:
 
@@ -13,6 +15,9 @@ jobs:
   verify-before-deploy:
     name: Pre-Deployment Verification Gate
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
 
     steps:
       - name: Checkout repository
@@ -50,9 +55,42 @@ jobs:
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "RENDER_DEPLOY_HOOK_URL secret is not configured. Configure it in GitHub Repository Settings -> Secrets -> Actions."
+          set -euo pipefail
+
+          # 1. Verify secret is configured (never echo its value)
+          if [ -z "${RENDER_DEPLOY_HOOK_URL:-}" ]; then
+            echo "::error::Missing secret RENDER_DEPLOY_HOOK_URL. Add it in GitHub -> Settings -> Secrets and variables -> Actions (Repository secret or 'production' Environment secret)."
             exit 1
           fi
-          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
-          echo "Render deployment triggered successfully."
+
+          # 2. Validate Render Deploy Hook URL format safely without printing the secret
+          case "$RENDER_DEPLOY_HOOK_URL" in
+            https://api.render.com/deploy/*)
+              ;;
+            *)
+              echo "::error::RENDER_DEPLOY_HOOK_URL does not match the expected Render deploy hook prefix (https://api.render.com/deploy/...). Copy the exact Deploy Hook URL from Render Dashboard -> Service -> Settings -> Deploy Hook."
+              exit 1
+              ;;
+          esac
+
+          # 3. Trigger deploy hook with retry & capture HTTP status safely
+          HTTP_STATUS=$(curl -sS --max-time 25 --retry 2 --retry-delay 3 \
+            -o /tmp/render_deploy_response.txt \
+            -w "%{http_code}" \
+            -X POST "$RENDER_DEPLOY_HOOK_URL") || {
+            echo "::error::Network error while contacting Render Deploy Hook API."
+            exit 1
+          }
+
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+            echo "Render deployment hook accepted (HTTP $HTTP_STATUS). Monitor live build progress in your Render dashboard."
+          elif [ "$HTTP_STATUS" -eq 401 ] || [ "$HTTP_STATUS" -eq 403 ]; then
+            echo "::error::Render rejected the deploy hook (HTTP $HTTP_STATUS). The hook key may be invalid or rotated — regenerate it in Render Settings -> Deploy Hook and update the RENDER_DEPLOY_HOOK_URL GitHub secret."
+            exit 1
+          elif [ "$HTTP_STATUS" -eq 404 ]; then
+            echo "::error::Render service not found for deploy hook (HTTP 404). Verify the service ID in Render Settings -> Deploy Hook."
+            exit 1
+          else
+            echo "::error::Render Deploy Hook returned unexpected HTTP $HTTP_STATUS."
+            exit 1
+          fi
