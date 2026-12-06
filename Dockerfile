@@ -18,6 +18,7 @@ COPY backend ./backend
 COPY frontend ./frontend
 COPY data ./data
 COPY config ./config
+COPY experiments ./experiments
 COPY results ./results
 
 # Create non-root user and ensure writable results directory

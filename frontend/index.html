@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Galgotias University — Interactive Timetable Dashboard</title>
-  <meta name="description" content="Interactive University Timetable Optimizer Dashboard for Galgotias University.">
+  <title>UniOptima — University Timetable Optimizer</title>
+  <meta name="description" content="UniOptima University Timetable Optimizer — Greedy Baseline, Multi-Objective GA, AI Assistant, ANN Quality Predictor, and Analytics.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="icon" type="image/png" href="assets/galgotias-logo.png?v=8">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -25,33 +25,29 @@
          ============================================================ -->
     <aside id="appSidebar" class="sidebar" aria-label="Sidebar Navigation">
       <div class="sidebar-brand">
-        <a href="#dashboard" class="brand" id="brandHomeLink">
-          <img src="assets/galgotias-logo.png" alt="Galgotias University Logo" class="brand-logo">
+        <a href="#timetable" class="brand" id="brandHomeLink">
+          <img src="assets/galgotias-logo.png" alt="UniOptima Logo" class="brand-logo">
           <div class="brand-text">
-            <span class="brand-name">Galgotias University</span>
-            <span class="brand-sub">Timetable Optimizer</span>
+            <span class="brand-name">UniOptima</span>
+            <span class="brand-sub">Galgotias University</span>
           </div>
         </a>
         <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation">&times;</button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary Sections">
-        <div class="nav-group-label">Navigation</div>
-        <button class="sidebar-link active" data-view="dashboard" id="navDashboardBtn">
-          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="3" y="11" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg>
-          <span>Dashboard Overview</span>
-        </button>
-        <button class="sidebar-link" data-view="timetable" id="navTimetableBtn">
+        <div class="nav-group-label">Main Sections</div>
+        <button class="sidebar-link active" data-view="timetable" id="navTimetableBtn">
           <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>
-          <span>Weekly Timetable</span>
+          <span>Timetable Studio</span>
+        </button>
+        <button class="sidebar-link" data-view="assistant" id="navAssistantBtn">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 9.5a6.5 6.5 0 0 1-9.4 5.8L3 16.5l1.2-3.7A6.5 6.5 0 1 1 17 9.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>AI Assistant</span>
         </button>
         <button class="sidebar-link" data-view="analytics" id="navAnalyticsBtn">
           <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 16h14M5 13l3.5-4 3 2.5L16 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Analytics</span>
-        </button>
-        <button class="sidebar-link" data-view="results" id="navResultsBtn">
-          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16V10M10 16V5M16 16V8" stroke-linecap="round"/></svg>
-          <span>Optimization Results</span>
+          <span>Analytics &amp; Visualization</span>
         </button>
         <button class="sidebar-link" data-view="dataset" id="navDatasetBtn">
           <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="10" cy="5" rx="6.5" ry="2.5"/><path d="M3.5 5v10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5V5M3.5 10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg>
@@ -82,8 +78,8 @@
         <div class="topbar-left">
           <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open menu">&#9776;</button>
           <div>
-            <h1 class="topbar-title" id="topbarTitle">Dashboard Overview</h1>
-            <p class="topbar-subtitle" id="topbarSubtitle">Academic Scheduling &amp; Resource Management</p>
+            <h1 class="topbar-title" id="topbarTitle">Timetable Studio</h1>
+            <p class="topbar-subtitle" id="topbarSubtitle">Generate and optimize conflict-free academic timetables.</p>
           </div>
         </div>
 
@@ -115,108 +111,94 @@
         </div>
 
         <!-- ========================================================
-             VIEW 1: DASHBOARD OVERVIEW
+             SECTION 1: TIMETABLE STUDIO (Clean Primary Homepage)
              ======================================================== -->
-        <section id="view-dashboard" class="page-view active" aria-label="Dashboard Overview">
-          <!-- 8 Live KPI Cards -->
-          <div class="kpi-grid" aria-label="University Scheduling Statistics">
-            <div class="card kpi-card">
-              <span class="kpi-label">Total Courses</span>
-              <div class="kpi-value" id="kpiTotalCourses">--</div>
-              <span class="kpi-hint">Active curriculum courses</span>
+        <section id="view-timetable" class="page-view active" aria-label="Timetable Studio">
+          <!-- Compact Dataset Summary Strip -->
+          <div class="card compact-summary-bar" aria-label="Active Dataset Summary">
+            <div class="compact-summary-left">
+              <span class="status-badge" id="dashScheduleBadge">Ready</span>
+              <span class="compact-summary-text">
+                <strong id="dashDatasetLabel">Default (Small)</strong>
+                &middot; <span id="kpiTotalCourses">--</span> courses
+                &middot; <span id="kpiRequiredSessions">--</span> sessions
+                &middot; <span id="kpiTotalFaculty">--</span> faculty
+                &middot; <span id="kpiTotalRooms">--</span> rooms
+              </span>
             </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Total Faculty Members</span>
-              <div class="kpi-value" id="kpiTotalFaculty">--</div>
-              <span class="kpi-hint">Available instructors</span>
+            <div class="compact-summary-actions">
+              <button class="btn btn-outline btn-xs" id="toggleGaSettingsBtn" aria-expanded="false">Advanced GA Settings</button>
+              <button class="btn btn-outline btn-xs" id="exportPdfBtn">Export PDF</button>
+              <button class="btn btn-outline btn-xs" id="exportCsvBtn">Export CSV</button>
             </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Total Classrooms</span>
-              <div class="kpi-value" id="kpiTotalRooms">--</div>
-              <span class="kpi-hint">Lecture halls &amp; labs</span>
+          </div>
+
+          <!-- Collapsed Advanced GA Settings Drawer (hidden by default) -->
+          <div id="gaSettingsPanel" class="card settings-panel hidden">
+            <div class="settings-header">
+              <h3 class="card-title">Advanced Genetic Algorithm Settings</h3>
+              <button class="btn btn-primary btn-sm" id="applyGaRunBtn">Run GA with Settings</button>
             </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Required Sessions</span>
-              <div class="kpi-value" id="kpiRequiredSessions">--</div>
-              <span class="kpi-hint">Total weekly credit hours</span>
+            <div class="settings-grid">
+              <div class="setting-item">
+                <label for="popSizeInput" class="field-label">Population Size: <strong id="popSizeVal">50</strong></label>
+                <input type="range" id="popSizeInput" min="20" max="150" value="50" step="10">
+              </div>
+              <div class="setting-item">
+                <label for="gensInput" class="field-label">Generations: <strong id="gensVal">100</strong></label>
+                <input type="range" id="gensInput" min="50" max="300" value="100" step="25">
+              </div>
+              <div class="setting-item">
+                <label for="mutRateInput" class="field-label">Mutation Rate: <strong id="mutRateVal">0.05</strong></label>
+                <input type="range" id="mutRateInput" min="0.01" max="0.25" value="0.05" step="0.01">
+              </div>
+              <div class="setting-item">
+                <label for="crossRateInput" class="field-label">Crossover Rate: <strong id="crossRateVal">0.80</strong></label>
+                <input type="range" id="crossRateInput" min="0.50" max="0.95" value="0.80" step="0.05">
+              </div>
+              <div class="setting-item">
+                <label for="seedInput" class="field-label">Random Seed</label>
+                <input type="number" id="seedInput" class="text-input" value="42" placeholder="Optional">
+              </div>
             </div>
+          </div>
+
+          <!-- 4 Essential Schedule Result Cards -->
+          <div class="studio-kpi-grid" aria-label="Schedule Summary Metrics">
             <div class="card kpi-card">
-              <span class="kpi-label">Total Scheduled Classes</span>
-              <div class="kpi-value" id="kpiScheduledClasses">--</div>
-              <span class="kpi-hint" id="kpiRequiredHint">Placed into weekly slots</span>
-            </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Unscheduled Classes</span>
-              <div class="kpi-value" id="kpiUnscheduledClasses">--</div>
-              <span class="kpi-hint">Remaining unplaced sessions</span>
-            </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Scheduling Conflicts</span>
+              <span class="kpi-label">Hard Conflicts</span>
               <div class="kpi-value" id="kpiConflicts">--</div>
               <span class="kpi-hint" id="kpiConflictHint">Hard constraint violations</span>
             </div>
             <div class="card kpi-card">
-              <span class="kpi-label">Room Utilization</span>
-              <div class="kpi-value" id="kpiRoomUtil">--</div>
-              <span class="kpi-hint" id="kpiFacultyWorkloadHint">Faculty workload: --</span>
+              <span class="kpi-label">Fitness Score</span>
+              <div class="kpi-value" id="dashFitnessLabel">--</div>
+              <span class="kpi-hint" id="dashAlgoLabel">Active scheduler</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Scheduled Classes</span>
+              <div class="kpi-value" id="kpiScheduledClasses">--</div>
+              <span class="kpi-hint" id="kpiRequiredHint">Unscheduled: <strong id="kpiUnscheduledClasses">--</strong></span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Execution Time</span>
+              <div class="kpi-value" id="dashRuntimeLabel">--</div>
+              <span class="kpi-hint">Room util: <strong id="kpiRoomUtil">--</strong></span>
             </div>
           </div>
 
-          <!-- Quick Actions & Active Schedule Status -->
-          <div class="dashboard-split">
-            <div class="card section-card">
-              <h2 class="card-title">Quick Schedule Actions</h2>
-              <p class="card-subtitle">Generate a baseline schedule with Greedy or optimize quality using the Genetic Algorithm.</p>
-              <div class="action-buttons-row">
-                <button class="btn btn-secondary" id="dashRunGreedyBtn">Generate Timetable (Greedy)</button>
-                <button class="btn btn-primary" id="dashRunGaBtn">Optimize Timetable (Genetic Algorithm)</button>
-                <button class="btn btn-outline" id="dashOpenTimetableBtn">Open Weekly Timetable</button>
-              </div>
-            </div>
-
-            <div class="card section-card">
-              <div class="section-card-header" style="margin-bottom: 0.75rem;">
-                <h2 class="card-title">Current Schedule Status</h2>
-                <span class="status-badge" id="dashScheduleBadge">Loading...</span>
-              </div>
-              <div class="status-summary-list">
-                <div class="summary-row">
-                  <span>Active Dataset</span>
-                  <strong id="dashDatasetLabel">--</strong>
-                </div>
-                <div class="summary-row">
-                  <span>Active Algorithm</span>
-                  <strong id="dashAlgoLabel">--</strong>
-                </div>
-                <div class="summary-row">
-                  <span>Fitness Score</span>
-                  <strong id="dashFitnessLabel">--</strong>
-                </div>
-                <div class="summary-row">
-                  <span>Execution Time</span>
-                  <strong id="dashRuntimeLabel">--</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================================
-             VIEW 2: INTERACTIVE WEEKLY TIMETABLE
-             ======================================================== -->
-        <section id="view-timetable" class="page-view" aria-label="Weekly Timetable">
-          <!-- View Mode Switcher + Export Controls -->
+          <!-- View Mode Switcher -->
           <div class="timetable-header-bar">
             <div class="view-mode-tabs" role="tablist" aria-label="Timetable View Modes">
-              <button class="mode-tab active" data-mode="overall" id="modeOverallBtn">Overall University Timetable</button>
-              <button class="mode-tab" data-mode="faculty" id="modeFacultyBtn">Faculty-wise Timetable</button>
-              <button class="mode-tab" data-mode="room" id="modeRoomBtn">Classroom-wise Timetable</button>
-              <button class="mode-tab" data-mode="cohort" id="modeCohortBtn">Student Cohort-wise Timetable</button>
+              <button class="mode-tab active" data-mode="overall" id="modeOverallBtn">Master Timetable</button>
+              <button class="mode-tab" data-mode="faculty" id="modeFacultyBtn">Faculty-wise</button>
+              <button class="mode-tab" data-mode="room" id="modeRoomBtn">Classroom-wise</button>
+              <button class="mode-tab" data-mode="cohort" id="modeCohortBtn">Cohort-wise</button>
             </div>
 
             <div class="export-actions">
-              <button class="btn btn-outline btn-sm" id="exportPdfBtn">Export PDF</button>
-              <button class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV</button>
+              <button class="btn btn-secondary btn-sm" id="dashRunGreedyBtn">Generate Timetable (Greedy)</button>
+              <button class="btn btn-primary btn-sm" id="dashRunGaBtn">Optimize using GA</button>
             </div>
           </div>
 
@@ -316,9 +298,47 @@
         </section>
 
         <!-- ========================================================
-             VIEW 2B: ADVANCED ANALYTICS DASHBOARD
+             SECTION 2: AI ASSISTANT (Dedicated Chat Workspace)
              ======================================================== -->
-        <section id="view-analytics" class="page-view" aria-label="Advanced Analytics Dashboard">
+        <section id="view-assistant" class="page-view" aria-label="AI Timetable Assistant">
+          <div class="card assistant-workspace-card">
+            <header class="assistant-workspace-header">
+              <div>
+                <h2 class="card-title">AI Timetable Assistant</h2>
+                <p class="card-subtitle">Grounded in your live dataset, schedule, constraint validator, and analytics (English, Hindi &amp; Hinglish).</p>
+              </div>
+              <button id="clearAssistantBtn" class="btn btn-outline btn-sm" type="button">Reset Session</button>
+            </header>
+
+            <div id="assistantMessages" class="assistant-messages assistant-messages-full" aria-live="polite"></div>
+
+            <div id="assistantTyping" class="assistant-typing hidden" aria-hidden="true">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span>Analyzing live timetable...</span>
+            </div>
+
+            <div id="assistantSuggestions" class="assistant-suggestions"></div>
+
+            <form id="assistantForm" class="assistant-input-bar">
+              <input
+                type="text"
+                id="assistantInput"
+                class="assistant-input"
+                placeholder="Ask about faculty schedules, free rooms, conflicts, workload, or rescheduling..."
+                autocomplete="off"
+                required
+              >
+              <button type="submit" id="assistantSendBtn" class="btn btn-primary btn-sm">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ========================================================
+             SECTION 3: ANALYTICS & VISUALIZATION
+             ======================================================== -->
+        <section id="view-analytics" class="page-view" aria-label="Analytics and Visualization">
           <div class="page-header">
             <div>
               <h2 class="page-title">Advanced Scheduling Analytics</h2>
@@ -628,7 +648,7 @@
               </table>
             </div>
 
-            <div class="charts-grid">
+            <div class="charts-grid" style="margin-bottom: 1.25rem;">
               <div class="chart-subcard">
                 <h4 class="subcard-title">Greedy vs Genetic Algorithm Comparison</h4>
                 <div class="chart-box">
@@ -641,6 +661,84 @@
                   <canvas id="analyticsConvergenceChart" width="460" height="240"></canvas>
                 </div>
               </div>
+            </div>
+
+            <div class="charts-grid">
+              <div class="chart-subcard">
+                <h4 class="subcard-title">Soft Penalties Multi-Objective Breakdown</h4>
+                <div class="chart-box">
+                  <canvas id="softPenaltiesChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+              <div class="chart-subcard">
+                <h4 class="subcard-title">Dataset-Size Comparison (Small / Medium / Large)</h4>
+                <div class="chart-box">
+                  <canvas id="datasetScalingChart" width="460" height="240"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 6B: Trained ANN Timetable Quality Predictor -->
+          <div class="card section-card" id="annPredictorCard">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">ANN Timetable Quality Predictor (Pretrained NumPy MLP)</h3>
+                <p class="card-subtitle" id="annModelArchSub">Loaded from results/models/timetable_ann_model.npz &amp; .json without retraining.</p>
+              </div>
+              <button class="btn btn-outline btn-sm" id="refreshAnnBtn" type="button">Refresh Prediction</button>
+            </div>
+            <div class="studio-kpi-grid" style="margin-bottom: 1rem;">
+              <div class="card kpi-card">
+                <span class="kpi-label">ANN Predicted Fitness</span>
+                <div class="kpi-value" id="annPredictedVal">--</div>
+                <span class="kpi-hint">Predicted quality (0–1000)</span>
+              </div>
+              <div class="card kpi-card">
+                <span class="kpi-label">Actual Validator Fitness</span>
+                <div class="kpi-value" id="annActualVal">--</div>
+                <span class="kpi-hint">Exact multi-objective score</span>
+              </div>
+              <div class="card kpi-card">
+                <span class="kpi-label">Absolute Prediction Error</span>
+                <div class="kpi-value" id="annErrorVal">--</div>
+                <span class="kpi-hint">|Predicted &minus; Actual|</span>
+              </div>
+              <div class="card kpi-card">
+                <span class="kpi-label">Model Status</span>
+                <div class="kpi-value" id="annStatusVal">--</div>
+                <span class="kpi-hint" id="annFeatureCountHint">10 structural features</span>
+              </div>
+            </div>
+            <div id="annFeaturesGrid" class="ann-features-grid"></div>
+          </div>
+
+          <!-- Section 6C: Saved Benchmark Experiment Summary Table (Small / Medium / Large) -->
+          <div class="card section-card">
+            <div class="section-card-header">
+              <div>
+                <h3 class="card-title">Dataset-Size Benchmark Summary &amp; Execution Time</h3>
+                <p class="card-subtitle">Actual measured Greedy vs Best GA fitness and runtime across Small, Medium, and Large datasets (Seed = 42).</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>Dataset</th>
+                    <th>Method</th>
+                    <th>Pop</th>
+                    <th>Gens</th>
+                    <th>Fitness</th>
+                    <th>Hard Violations</th>
+                    <th>Soft Penalties</th>
+                    <th>Execution Time (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="experimentComparisonTbody">
+                  <tr><td colspan="8" class="muted-text" style="text-align:center;">Loading saved experiment data...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -679,164 +777,13 @@
               </div>
             </div>
           </div>
-        </section>
 
-        <!-- ========================================================
-             VIEW 3: OPTIMIZATION RESULTS
-             ======================================================== -->
-        <section id="view-results" class="page-view" aria-label="Optimization Results">
-          <div class="page-header">
-            <div>
-              <h2 class="page-title">Optimization Results</h2>
-              <p class="page-description" id="resultsSubtitle">Live metrics from the latest scheduling run.</p>
-            </div>
-            <div class="page-header-actions">
-              <button class="btn btn-outline btn-sm" id="toggleGaSettingsBtn">Algorithm Settings</button>
-              <button class="btn btn-primary btn-sm" id="runCompareBtn">Compare Greedy vs Genetic Algorithm</button>
-            </div>
-          </div>
-
-          <!-- Collapsible GA Settings -->
-          <div id="gaSettingsPanel" class="card settings-panel hidden">
-            <div class="settings-header">
-              <h3 class="card-title">Genetic Algorithm Settings</h3>
-              <button class="btn btn-primary btn-sm" id="applyGaRunBtn">Run with Settings</button>
-            </div>
-            <div class="settings-grid">
-              <div class="setting-item">
-                <label for="popSizeInput" class="field-label">Population Size: <strong id="popSizeVal">50</strong></label>
-                <input type="range" id="popSizeInput" min="20" max="150" value="50" step="10">
-              </div>
-              <div class="setting-item">
-                <label for="gensInput" class="field-label">Generations: <strong id="gensVal">100</strong></label>
-                <input type="range" id="gensInput" min="50" max="300" value="100" step="25">
-              </div>
-              <div class="setting-item">
-                <label for="mutRateInput" class="field-label">Mutation Rate: <strong id="mutRateVal">0.05</strong></label>
-                <input type="range" id="mutRateInput" min="0.01" max="0.25" value="0.05" step="0.01">
-              </div>
-              <div class="setting-item">
-                <label for="crossRateInput" class="field-label">Crossover Rate: <strong id="crossRateVal">0.80</strong></label>
-                <input type="range" id="crossRateInput" min="0.50" max="0.95" value="0.80" step="0.05">
-              </div>
-              <div class="setting-item">
-                <label for="seedInput" class="field-label">Random Seed</label>
-                <input type="number" id="seedInput" class="text-input" value="42" placeholder="Optional">
-              </div>
-            </div>
-          </div>
-
-          <!-- Key Metrics Row -->
-          <div class="metrics-grid">
-            <div class="card metric-card">
-              <span class="metric-label">Fitness Score</span>
-              <div class="metric-value"><span id="resFitnessVal">--</span> <span class="metric-unit">/ 1000</span></div>
-            </div>
-            <div class="card metric-card">
-              <span class="metric-label">Hard Conflicts</span>
-              <div class="metric-value" id="resHardVal">--</div>
-            </div>
-            <div class="card metric-card">
-              <span class="metric-label">Soft Penalties</span>
-              <div class="metric-value"><span id="resSoftVal">--</span> <span class="metric-unit">pts</span></div>
-            </div>
-            <div class="card metric-card">
-              <span class="metric-label">Execution Time</span>
-              <div class="metric-value" id="resTimeVal">--</div>
-            </div>
-            <div class="card metric-card">
-              <span class="metric-label">Room Utilization</span>
-              <div class="metric-value" id="resUtilVal">--</div>
-            </div>
-          </div>
-
-          <!-- Side-by-Side Comparison -->
+          <!-- Constraint Details (Hard vs Soft Separated) -->
           <div class="card section-card">
             <div class="section-card-header">
               <div>
-                <h3 class="card-title">Greedy vs Genetic Algorithm Comparison</h3>
-                <p class="card-subtitle" id="compareSummaryText">Run a comparison on the active dataset to evaluate both algorithms.</p>
-              </div>
-              <span class="status-badge hidden" id="compareWinnerBadge"></span>
-            </div>
-
-            <div class="table-responsive">
-              <table class="simple-table">
-                <thead>
-                  <tr>
-                    <th>Metric</th>
-                    <th>Greedy Algorithm</th>
-                    <th>Genetic Algorithm</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Fitness Score</td>
-                    <td id="cmpBaseFit">--</td>
-                    <td id="cmpGaFit" class="strong-cell">--</td>
-                  </tr>
-                  <tr>
-                    <td>Hard Conflicts</td>
-                    <td id="cmpBaseHard">--</td>
-                    <td id="cmpGaHard">--</td>
-                  </tr>
-                  <tr>
-                    <td>Soft Penalties</td>
-                    <td id="cmpBaseSoft">--</td>
-                    <td id="cmpGaSoft">--</td>
-                  </tr>
-                  <tr>
-                    <td>Execution Time</td>
-                    <td id="cmpBaseTime">--</td>
-                    <td id="cmpGaTime">--</td>
-                  </tr>
-                  <tr>
-                    <td>Room Utilization</td>
-                    <td id="cmpBaseUtil">--</td>
-                    <td id="cmpGaUtil">--</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Charts -->
-          <div class="charts-grid">
-            <div class="card section-card">
-              <div class="section-card-header">
-                <div>
-                  <h3 class="card-title">Fitness Comparison</h3>
-                  <p class="card-subtitle">Higher score indicates a better schedule (max 1000).</p>
-                </div>
-              </div>
-              <div class="chart-box">
-                <canvas id="comparisonBarCanvas" width="460" height="220"></canvas>
-              </div>
-            </div>
-
-            <div class="card section-card">
-              <div class="section-card-header">
-                <div>
-                  <h3 class="card-title">Genetic Algorithm Progress</h3>
-                  <p class="card-subtitle">Best and average fitness across generations.</p>
-                </div>
-                <div class="chart-legend">
-                  <span class="legend-item"><span class="legend-dot dot-primary"></span>Best</span>
-                  <span class="legend-item"><span class="legend-dot dot-muted"></span>Average</span>
-                </div>
-              </div>
-              <div class="chart-box">
-                <canvas id="convergenceCanvas" width="460" height="220"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Constraint Details -->
-          <div class="card section-card">
-            <div class="section-card-header">
-              <div>
-                <h3 class="card-title">Constraint Details</h3>
-                <p class="card-subtitle">Hard conflicts and soft penalties reported by the backend validator.</p>
+                <h3 class="card-title">Constraint &amp; Quality Inspector</h3>
+                <p class="card-subtitle">Hard conflicts and soft quality penalties reported by the backend validator.</p>
               </div>
               <span class="status-badge" id="resultsViolationBadge">0 issues</span>
             </div>
@@ -847,7 +794,7 @@
         </section>
 
         <!-- ========================================================
-             VIEW 4: DATASET & VALIDATION
+             SECTION 4: DATASET & VALIDATION
              ======================================================== -->
         <section id="view-dataset" class="page-view" aria-label="Dataset and Validation">
           <div class="page-header">
@@ -964,50 +911,14 @@
   </div>
 
   <!-- ============================================================
-       FLOATING AI TIMETABLE ASSISTANT
+       QUICK LAUNCH BUTTON TO AI ASSISTANT SECTION
        ============================================================ -->
-  <button id="assistantFabBtn" class="assistant-fab" aria-label="Open AI Timetable Assistant" aria-expanded="false">
+  <button id="assistantFabBtn" class="assistant-fab" aria-label="Open AI Timetable Assistant">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
       <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
     </svg>
     <span>AI Assistant</span>
   </button>
-
-  <section id="assistantWindow" class="assistant-window hidden" role="dialog" aria-label="AI Timetable Assistant">
-    <header class="assistant-header">
-      <div class="assistant-header-info">
-        <span class="assistant-title">Timetable AI Assistant</span>
-        <span class="assistant-subtitle">Live dataset &amp; constraint-aware advisor</span>
-      </div>
-      <div class="assistant-header-actions">
-        <button id="clearAssistantBtn" class="assistant-icon-btn" title="Clear conversation">Clear</button>
-        <button id="closeAssistantBtn" class="assistant-icon-btn" aria-label="Close assistant">&times;</button>
-      </div>
-    </header>
-
-    <div id="assistantMessages" class="assistant-messages" aria-live="polite"></div>
-
-    <div id="assistantTyping" class="assistant-typing hidden" aria-hidden="true">
-      <span class="typing-dot"></span>
-      <span class="typing-dot"></span>
-      <span class="typing-dot"></span>
-      <span>Analyzing timetable...</span>
-    </div>
-
-    <div id="assistantSuggestions" class="assistant-suggestions"></div>
-
-    <form id="assistantForm" class="assistant-input-bar">
-      <input
-        type="text"
-        id="assistantInput"
-        class="assistant-input"
-        placeholder="Ask about schedules, free rooms, conflicts..."
-        autocomplete="off"
-        required
-      >
-      <button type="submit" id="assistantSendBtn" class="btn btn-primary btn-sm">Send</button>
-    </form>
-  </section>
 
   <!-- Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
@@ -1017,6 +928,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=7"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .routes.timetable_routes import router as timetable_router
@@ -122,8 +122,12 @@ if frontend_dir.exists():
     app.mount("/static", StaticFiles(directory=str(frontend_dir)), name="static")
 
 
-@app.get("/", tags=["Health"], summary="Service Root")
-def root():
+@app.get("/", tags=["Health"], summary="Service Root", response_model=None)
+def root(request: Request = None):  # type: ignore[assignment]
+    if request is not None:
+        accept = (request.headers.get("accept") or "").lower()
+        if "text/html" in accept or ("application/json" not in accept and ("*/*" in accept or not accept)):
+            return RedirectResponse(url="/static/index.html", status_code=307)
     return {
         "message": "University Timetable Optimizer Backend is active.",
         "version": APP_VERSION,

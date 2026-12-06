@@ -37,3 +37,30 @@ def test_ann_predictor_fit_predict_and_save_load(tmp_path: Path):
     model.save(model_file)
     loaded = TimetableANNPredictor.load(model_file)
     np.testing.assert_allclose(loaded.predict(X[:5]), preds, atol=1e-6)
+
+
+def test_pretrained_ann_model_loads_and_api_predicts():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+
+    root_dir = Path(__file__).resolve().parent.parent.parent
+    npz_path = root_dir / "results" / "models" / "timetable_ann_model.npz"
+    json_path = root_dir / "results" / "models" / "timetable_ann_model.json"
+    assert npz_path.exists(), "Pretrained ANN weights missing"
+    assert json_path.exists(), "Pretrained ANN metadata missing"
+
+    model = TimetableANNPredictor.load(npz_path)
+    ds = DataLoader(dataset_name="small").load_dataset()
+    sched = BaselineScheduler(ds).schedule()
+    feats = extract_schedule_features(sched.assignments, ds)
+    pred = float(model.predict(feats)[0])
+    assert 0.0 <= pred <= 1000.0
+
+    client = TestClient(app)
+    resp = client.get("/api/analytics/ann-prediction?dataset=small")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["model_loaded"] is True
+    assert 0.0 <= payload["predicted_fitness"] <= 1000.0
+    assert 0.0 <= payload["actual_fitness"] <= 1000.0
+    assert len(payload["features"]) == len(FEATURE_NAMES)

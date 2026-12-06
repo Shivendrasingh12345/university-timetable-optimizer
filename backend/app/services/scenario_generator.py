@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import random
@@ -316,7 +317,58 @@ def generate_all_and_report(
     return results
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Generate and validate reproducible Step 2 scenarios."
+    )
+    parser.add_argument(
+        "--scenario",
+        default="all",
+        choices=["all", *[s.name for s in DEFAULT_SPECS]],
+        help="Scenario name to generate, or 'all' (default: all).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Fixed random seed (base seed when --scenario=all; exact seed for a single scenario).",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("data/scenarios"),
+        help="Output directory for generated scenario CSVs.",
+    )
+    parser.add_argument(
+        "--report-md",
+        type=Path,
+        default=Path("results/reports/step2_data_quality_report.md"),
+        help="Output path for Markdown data quality report.",
+    )
+    parser.add_argument(
+        "--report-csv",
+        type=Path,
+        default=Path("results/reports/step2_scenario_summary.csv"),
+        help="Output path for CSV scenario summary.",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    summary = generate_all_and_report()
+    args = parse_args()
+    if args.scenario == "all":
+        summary = generate_all_and_report(
+            out_dir=args.out_dir,
+            report_md=args.report_md,
+            report_csv=args.report_csv,
+            seed=args.seed,
+        )
+    else:
+        spec = next(s for s in DEFAULT_SPECS if s.name == args.scenario)
+        s_dir = generate_scenario(spec, args.out_dir, seed=args.seed)
+        summary = [validate_scenario(s_dir)]
     for row in summary:
-        print(f"{row['name']}: feasible={row['actual_feasible']}, hard_violations={row['hard_violations']}, codes={row['violation_codes']}")
+        print(
+            f"{row['name']}: feasible={row['actual_feasible']}, "
+            f"hard_violations={row['hard_violations']}, codes={row['violation_codes']}"
+        )

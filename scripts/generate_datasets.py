@@ -3,7 +3,9 @@ Generates standardized Small, Medium, and Large benchmark datasets under data/
 and validates internal consistency & feasibility using DataLoader.validate_dataset().
 """
 
+import argparse
 import csv
+import random
 import shutil
 from pathlib import Path
 from backend.app.database.data_loader import DataLoader
@@ -303,17 +305,47 @@ def build_large_dataset():
     write_csv(large_dir / "courses.csv", ["course_id", "course_name", "cohort_id", "faculty_id", "credits", "requires_lab"], courses)
 
 
-def main():
-    build_small_dataset()
-    build_medium_dataset()
-    build_large_dataset()
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Generate deterministic Small, Medium, and Large benchmark datasets."
+    )
+    parser.add_argument(
+        "--dataset",
+        default="all",
+        choices=["all", "small", "medium", "large"],
+        help="Benchmark dataset size to generate (default: all).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Fixed random seed for deterministic execution contract (default: 42).",
+    )
+    return parser.parse_args()
 
-    for name in ("small", "medium", "large"):
+
+def main():
+    args = parse_args()
+    random.seed(args.seed)
+
+    builders = {
+        "small": build_small_dataset,
+        "medium": build_medium_dataset,
+        "large": build_large_dataset,
+    }
+    targets = ("small", "medium", "large") if args.dataset == "all" else (args.dataset,)
+
+    for name in targets:
+        builders[name]()
         loader = DataLoader(dataset_name=name)
         ds = loader.load_dataset()
         errs = loader.validate_dataset(ds)
         sessions = sum(c.credits for c in ds.courses.values())
-        print(f"[{name}] courses={len(ds.courses)}, sessions={sessions}, cohorts={len(ds.cohorts)}, rooms={len(ds.rooms)}, faculty={len(ds.faculty)}, slots={len(ds.timeslots)}, errors={errs}")
+        print(
+            f"[{name}] seed={args.seed}, courses={len(ds.courses)}, sessions={sessions}, "
+            f"cohorts={len(ds.cohorts)}, rooms={len(ds.rooms)}, faculty={len(ds.faculty)}, "
+            f"slots={len(ds.timeslots)}, errors={errs}"
+        )
         assert not errs, f"Dataset {name} failed validation: {errs}"
 
 

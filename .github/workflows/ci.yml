@@ -33,7 +33,7 @@ jobs:
       - name: Lint code with Ruff
         run: ruff check backend/app backend/tests --select E9,F63,F7,F82
 
-      - name: Run Unit & AI Assistant Tests
+      - name: Run Unit, Scenario, ANN & AI Assistant Tests
         run: |
           python -m pytest \
             backend/tests/unit \
@@ -43,6 +43,8 @@ jobs:
             backend/tests/test_optimization_engine.py \
             backend/tests/test_analytics_api.py \
             backend/tests/test_ai_assistant.py \
+            backend/tests/test_scenarios.py \
+            backend/tests/test_ann_model.py \
             -v --junitxml=test-results-unit.xml
 
       - name: Run Integration Tests & Coverage Report
@@ -50,12 +52,17 @@ jobs:
           python -m pytest \
             backend/tests/unit \
             backend/tests/integration \
+            backend/tests/test_api.py \
+            backend/tests/test_dashboard_api.py \
             backend/tests/test_baseline.py \
             backend/tests/test_constraints.py \
             backend/tests/test_genetic.py \
             backend/tests/test_optimization_engine.py \
             backend/tests/test_analytics_api.py \
             backend/tests/test_ai_assistant.py \
+            backend/tests/test_scenarios.py \
+            backend/tests/test_ann_model.py \
+            backend/tests/test_m2_features.py \
             --cov=backend/app \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \

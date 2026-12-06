@@ -40,6 +40,11 @@ from ..services.analytics import (
     export_analytics_csv,
     export_analytics_pdf,
 )
+from ..services.ann_predictor import (
+    FEATURE_NAMES as ANN_FEATURE_NAMES,
+    TimetableANNPredictor,
+    extract_schedule_features,
+)
 from ..services.baseline_scheduler import BaselineScheduler
 from ..services.benchmark import BenchmarkConfig, run_repeated_ga_experiments
 from ..services.genetic_algorithm import GeneticAlgorithmScheduler
@@ -1182,6 +1187,57 @@ def export_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename=galgotias_timetable_{name}.pdf"},
     )
+
+
+@router.get("/analytics/ann-prediction")
+def get_ann_quality_prediction(dataset: Optional[str] = Query(default=None)):
+    """Predict schedule quality (0-1000) using the existing trained NumPy MLP model in results/models/."""
+    import json as _json
+
+    root_dir = Path(__file__).resolve().parent.parent.parent.parent
+    model_npz = root_dir / "results" / "models" / "timetable_ann_model.npz"
+    model_json = root_dir / "results" / "models" / "timetable_ann_model.json"
+    eval_csv = root_dir / "results" / "ann_evaluation_metrics.csv"
+
+    if not model_npz.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Trained ANN model file (results/models/timetable_ann_model.npz) not found.",
+        )
+
+    name, ds, assignments = _ensure_active_schedule(dataset)
+    model = TimetableANNPredictor.load(model_npz)
+    feature_vec = extract_schedule_features(assignments, ds)
+    predicted_fitness = round(float(model.predict(feature_vec)[0]), 2)
+
+    _, actual_metrics = ConstraintValidator(ds).validate(assignments)
+    actual_fitness = round(float(actual_metrics.fitness_score), 2)
+    abs_error = round(abs(predicted_fitness - actual_fitness), 2)
+
+    meta: Dict[str, Any] = {}
+    if model_json.exists():
+        meta = _json.loads(model_json.read_text(encoding="utf-8"))
+
+    eval_metrics: List[Dict[str, Any]] = []
+    if eval_csv.exists():
+        with open(eval_csv, mode="r", encoding="utf-8") as f:
+            eval_metrics = list(csv.DictReader(f))
+
+    return {
+        "model_loaded": True,
+        "model_path": "results/models/timetable_ann_model.npz",
+        "architecture": f"{meta.get('input_dim', 10)} -> Dense({meta.get('hidden1', 32)}, ReLU) -> Dense({meta.get('hidden2', 16)}, ReLU) -> Output(1)",
+        "dataset_name": name,
+        "algorithm": latest_schedule.get("algorithm") or "Greedy Baseline Heuristic",
+        "predicted_fitness": predicted_fitness,
+        "actual_fitness": actual_fitness,
+        "absolute_error": abs_error,
+        "features": {
+            fname: round(float(val), 4)
+            for fname, val in zip(ANN_FEATURE_NAMES, feature_vec.tolist())
+        },
+        "evaluation_metrics": eval_metrics,
+    }
 
 
 @router.get("/experiments")
