@@ -1,0 +1,17 @@
+dataset_or_case,category,seed,courses,sessions,faculty,rooms,cohorts,timeslots,expected_result,actual_result,validation_error_count,hard_violations,baseline_fitness,status,sample_message
+small_feasible,Original Scenario (Small & Simple),42,4,8,2,3,2,10,VALID_FEASIBLE,VALID_FEASIBLE,0,0,907.11,PASS,NONE
+typical_feasible,Original Scenario (Typical / Normal),43,9,18,4,5,3,20,VALID_FEASIBLE,VALID_FEASIBLE,0,0,717.57,PASS,NONE
+large_feasible,Original Scenario (Large Scale),44,15,30,6,7,5,30,VALID_FEASIBLE,VALID_FEASIBLE,0,0,667.02,PASS,NONE
+edge_tight_capacity,Original Scenario (Boundary / Edge Case),45,4,8,2,3,2,12,VALID_FEASIBLE,VALID_FEASIBLE,0,0,1000.0,PASS,NONE
+invalid_capacity_and_lab,Original Scenario (Intentionally Invalid),46,4,8,2,3,2,10,REJECTED_INVALID,REJECTED_INVALID,4,12,94.34,PASS,"Course 'CS101' (cohort 'C01' size 90, requires_lab=False) has no compatible room with sufficient capacity.; Course 'CS102' (cohort 'C01' size 90, requires_lab=True) has no compatible room with sufficient capacity."
+benchmark_small,Benchmark Dataset (Small),deterministic (42),16,45,6,6,4,25,VALID_FEASIBLE,VALID_FEASIBLE,0,0,297.62,PASS,NONE
+benchmark_medium,Benchmark Dataset (Medium),deterministic (42),32,88,12,10,8,30,VALID_FEASIBLE,VALID_FEASIBLE,0,0,161.46,PASS,NONE
+benchmark_large,Benchmark Dataset (Large),deterministic (42),60,165,22,18,15,35,VALID_FEASIBLE,VALID_FEASIBLE,0,0,84.8,PASS,NONE
+invalid_fixture/duplicate_cohort_ids,Invalid-Data Fixture,N/A,2,4,2,2,2,4,REJECTED_INVALID,REJECTED_INVALID,1,N/A,N/A,PASS,Duplicate cohort_id 'C01' in cohorts.csv at row 3.
+invalid_fixture/duplicate_course_ids,Invalid-Data Fixture,N/A,1,2,2,2,2,4,REJECTED_INVALID,REJECTED_INVALID,1,N/A,N/A,PASS,Duplicate course_id 'CS101' in courses.csv at row 3.
+invalid_fixture/duplicate_faculty_ids,Invalid-Data Fixture,N/A,2,4,2,2,2,4,REJECTED_INVALID,REJECTED_INVALID,1,N/A,N/A,PASS,Duplicate faculty_id 'F01' in faculty.csv at row 3.
+invalid_fixture/duplicate_room_ids,Invalid-Data Fixture,N/A,2,4,2,2,2,4,REJECTED_INVALID,REJECTED_INVALID,1,N/A,N/A,PASS,Duplicate room_id 'R01' in rooms.csv at row 3.
+invalid_fixture/duplicate_timeslot_ids,Invalid-Data Fixture,N/A,2,4,2,2,2,3,REJECTED_INVALID,REJECTED_INVALID,1,N/A,N/A,PASS,Duplicate timeslot_id 'MON_1' in timeslots.csv at row 3.
+invalid_fixture/empty_mandatory_values,Invalid-Data Fixture,N/A,1,0,1,2,2,4,REJECTED_INVALID,REJECTED_INVALID,10,N/A,N/A,PASS,Empty mandatory value for 'cohort_name' in cohorts.csv at row 2.; Empty mandatory value for 'size' in cohorts.csv at row 3.
+invalid_fixture/invalid_references,Invalid-Data Fixture,N/A,2,4,2,2,2,4,REJECTED_INVALID,REJECTED_INVALID,3,N/A,N/A,PASS,"Faculty 'F02' available_days (Sat) do not match any scheduled timeslot day (Mon, Tue).; Course 'CS101' references non-existent cohort: 'C99'"
+invalid_fixture/missing_required_fields,Invalid-Data Fixture,N/A,0,0,2,0,2,4,REJECTED_INVALID,REJECTED_INVALID,4,N/A,N/A,PASS,Missing required field(s) in rooms.csv: capacity.; Missing required field(s) in courses.csv: credits.

@@ -1,0 +1,4 @@
+cohort_id,cohort_name,size,department
+C01,CSE Batch 1,40,Computer Science
+C01,CSE Batch 1 Duplicate,42,Computer Science
+C02,CSE Batch 2,45,Computer Science

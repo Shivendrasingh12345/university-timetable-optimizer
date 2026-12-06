@@ -9,11 +9,11 @@
 
 | Scenario | Category | Expected Feasible | Actual Feasible | Missing | Duplicates | Hard Violations | Fitness | Violation Codes |
 |---|---|---|---|---|---|---|---|---|
-| `small_feasible` | Small & Simple | True | True | 0 | 0 | 0 | 1000.0 | `NONE` |
-| `typical_feasible` | Typical / Normal | True | True | 0 | 0 | 0 | 1000.0 | `NONE` |
-| `large_feasible` | Large Scale | True | True | 0 | 0 | 0 | 990.0 | `NONE` |
+| `small_feasible` | Small & Simple | True | True | 0 | 0 | 0 | 907.11 | `NONE` |
+| `typical_feasible` | Typical / Normal | True | True | 0 | 0 | 0 | 717.57 | `NONE` |
+| `large_feasible` | Large Scale | True | True | 0 | 0 | 0 | 667.02 | `NONE` |
 | `edge_tight_capacity` | Boundary / Edge Case | True | True | 0 | 0 | 0 | 1000.0 | `NONE` |
-| `invalid_capacity_and_lab` | Intentionally Invalid | False | False | 0 | 0 | 12 | 0.0 | `CAPACITY_DEFICIT;LAB_REQUIRED` |
+| `invalid_capacity_and_lab` | Intentionally Invalid | False | False | 0 | 0 | 12 | 94.34 | `CAPACITY_DEFICIT;LAB_REQUIRED` |
 
 ## Dataset Sizes
 

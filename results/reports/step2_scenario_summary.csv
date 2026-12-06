@@ -1,6 +1,6 @@
 name,category,expected_feasible,actual_feasible,schema_ok,missing_values,duplicates,cohorts,courses,faculty,rooms,timeslots,assignments,hard_violations,fitness_score,violation_codes,description
-small_feasible,Small & Simple,True,True,True,0,0,2,4,2,3,10,8,0,1000.0,NONE,"Small feasible scenario with 2 cohorts, 4 courses, 2 faculty, 3 rooms, 10 timeslots."
-typical_feasible,Typical / Normal,True,True,True,0,0,3,9,4,5,20,18,0,1000.0,NONE,"Typical department scenario with 3 cohorts, 9 courses, 4 faculty, 5 rooms, 20 timeslots."
-large_feasible,Large Scale,True,True,True,0,0,5,15,6,7,30,30,0,990.0,NONE,"Larger scenario with 5 cohorts, 15 courses, 6 faculty, 7 rooms, 30 timeslots."
+small_feasible,Small & Simple,True,True,True,0,0,2,4,2,3,10,8,0,907.11,NONE,"Small feasible scenario with 2 cohorts, 4 courses, 2 faculty, 3 rooms, 10 timeslots."
+typical_feasible,Typical / Normal,True,True,True,0,0,3,9,4,5,20,18,0,717.57,NONE,"Typical department scenario with 3 cohorts, 9 courses, 4 faculty, 5 rooms, 20 timeslots."
+large_feasible,Large Scale,True,True,True,0,0,5,15,6,7,30,30,0,667.02,NONE,"Larger scenario with 5 cohorts, 15 courses, 6 faculty, 7 rooms, 30 timeslots."
 edge_tight_capacity,Boundary / Edge Case,True,True,True,0,0,2,4,2,3,12,8,0,1000.0,NONE,Boundary scenario where cohort sizes exactly match room capacities.
-invalid_capacity_and_lab,Intentionally Invalid,False,False,True,0,0,2,4,2,3,10,8,12,0.0,CAPACITY_DEFICIT;LAB_REQUIRED,Invalid scenario: cohort size (90) exceeds all room capacities (40) and lab course has no lab rooms.
+invalid_capacity_and_lab,Intentionally Invalid,False,False,True,0,0,2,4,2,3,10,8,12,94.34,CAPACITY_DEFICIT;LAB_REQUIRED,Invalid scenario: cohort size (90) exceeds all room capacities (40) and lab course has no lab rooms.

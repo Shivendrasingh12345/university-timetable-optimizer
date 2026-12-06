@@ -1,0 +1,3 @@
+course_id,course_name,cohort_id,faculty_id,credits,requires_lab
+CS101,Intro to CS,C99,F01,2,false
+CS102,CS Lab,C02,F99,2,true

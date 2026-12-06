@@ -130,10 +130,24 @@ Navigate to: `http://127.0.0.1:8000/static/index.html`
 python -m pytest -c config/pytest.ini -v
 ```
 
-### 6. Generate Datasets
+### 6. Generate Datasets & Reproducible Scenarios
+
+Generate all 3 deterministic benchmark datasets (`small`, `medium`, `large`):
 
 ```bash
-python -m scripts.generate_datasets
+python -m scripts.generate_datasets --dataset all --seed 42
+```
+
+Generate all 5 seeded Step 2 scenarios (`small_feasible`, `typical_feasible`, `large_feasible`, `edge_tight_capacity`, `invalid_capacity_and_lab`):
+
+```bash
+python -m backend.app.services.scenario_generator --seed 42
+```
+
+Run the Step 2 data-quality & invalid-data validation audit across all scenarios, benchmark datasets, and invalid-data fixtures:
+
+```bash
+python -m scripts.run_step2_validation
 ```
 
 ### 7. Run GA Experiments (all 243 configs, ~15–30 min)
@@ -230,30 +244,33 @@ Where `total_penalty = hard_penalty + soft_penalty` and hard weights are 10–30
 
 ---
 
-## 📄 License
-<<<<<<< HEAD
-Academic Capstone Project &bull; SC05 Milestone 1
+## 📊 Step 2: Scenario Generation, Validation & Data-Quality Evidence
+
+- **Scenario Generation Guide:** [`docs/scenario_generation_guide.md`](docs/scenario_generation_guide.md) — full documentation of all 5 original scenarios, 3 benchmark dataset sizes, fixed random seeds, input constraints, and exact reproduction commands.
+- **Data-Quality & Invalid-Data Report:** [`docs/step2_data_quality_report.md`](docs/step2_data_quality_report.md) — verified validation coverage across all scenarios, benchmark datasets, and 8 invalid-data fixtures.
+- **Validation Results Matrix (CSV):** [`results/reports/step2_validation_results.csv`](results/reports/step2_validation_results.csv)
+- **Pytest Execution Evidence:** [`results/reports/step2_test_execution.txt`](results/reports/step2_test_execution.txt)
+- **Invalid-Data Test Fixtures:** [`backend/tests/fixtures/invalid_datasets/`](backend/tests/fixtures/invalid_datasets/)
+- **Data-Inspection Notebook:** [`docs/step2_data_inspection.ipynb`](docs/step2_data_inspection.ipynb)
+
+### Step 2 Reproduction & Validation Commands
+
+```bash
+# Generate all 5 seeded scenarios (seeds 42-46)
+python -m backend.app.services.scenario_generator --seed 42
+
+# Generate all 3 deterministic benchmark datasets (small, medium, large)
+python -m scripts.generate_datasets --dataset all --seed 42
+
+# Run Step 2 validation audit (generates results/reports/step2_validation_results.csv)
+python -m scripts.run_step2_validation
+
+# Run complete automated pytest suite (47 tests)
+python -m pytest -c config/pytest.ini -v --tb=short
+```
 
 ---
 
-## 📊 Step 2: Scenario Generation, Validation & Data Inspection
-
-- **Scenario Generator & Validator:** `backend/app/services/scenario_generator.py`
-  ```bash
-  python -m backend.app.services.scenario_generator
-  ```
-  Generates 5 reproducible scenarios in `data/scenarios/` (`small_feasible`, `typical_feasible`, `large_feasible`, `edge_tight_capacity`, `invalid_capacity_and_lab`) and writes:
-  - `results/reports/step2_data_quality_report.md`
-  - `results/reports/step2_scenario_summary.csv`
-- **Data-Inspection Notebook:** `docs/step2_data_inspection.ipynb` (executed with outputs saved). To re-run:
-  ```bash
-  python -m jupyter nbconvert --to notebook --execute --inplace docs/step2_data_inspection.ipynb
-  ```
-- **Step 2 Automated Tests:** `backend/tests/test_scenarios.py`
-  ```bash
-  python -m pytest -c config/pytest.ini -p no:cacheprovider -q
-  ```
-=======
+## 📄 License
 
 Academic Capstone Project &bull; SC05 Milestone 2
->>>>>>> e54f670 (M2: Multi-objective GA, Product V2 dashboard, 243 GA experiments, docs and evidence)
