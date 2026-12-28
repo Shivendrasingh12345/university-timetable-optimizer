@@ -548,3 +548,161 @@ class AgentExecutionRun(Base):
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     execution_time_ms: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+# ===========================================================================
+# Phase 5: Multi-Tenant University Management, Exams, Attendance, Bookings & SaaS
+# ===========================================================================
+
+class CampusRecord(Base):
+    __tablename__ = "campuses"
+    __table_args__ = (UniqueConstraint("university_id", "code", name="uq_campus_univ_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    location: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AcademicProgram(Base):
+    __tablename__ = "academic_programs"
+    __table_args__ = (UniqueConstraint("university_id", "code", name="uq_prog_univ_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    degree_level: Mapped[str] = mapped_column(String(32), default="UG")  # UG | PG | PhD
+    department_code: Mapped[str] = mapped_column(String(32), default="CSE")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ExamSession(Base):
+    __tablename__ = "exam_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    exam_type: Mapped[str] = mapped_column(String(32), default="end_semester")  # mid_semester | end_semester | practical | supplementary
+    exam_date: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    start_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    end_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="draft")  # draft | approved | published
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ExamAssignment(Base):
+    __tablename__ = "exam_assignments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_session_id: Mapped[int] = mapped_column(ForeignKey("exam_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    cohort_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    room_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    student_count: Mapped[int] = mapped_column(Integer, default=30)
+
+
+class StudentSeatAllocation(Base):
+    __tablename__ = "student_seat_allocations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_session_id: Mapped[int] = mapped_column(ForeignKey("exam_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    room_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    seat_label: Mapped[str] = mapped_column(String(16), nullable=False)  # e.g. R1-C1
+    roll_number: Mapped[str] = mapped_column(String(48), nullable=False)
+    course_code: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class InvigilatorAssignment(Base):
+    __tablename__ = "invigilator_assignments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_session_id: Mapped[int] = mapped_column(ForeignKey("exam_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    room_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    faculty_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="assigned")
+
+
+class AttendanceSession(Base):
+    __tablename__ = "attendance_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    cohort_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    faculty_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    session_date: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AttendanceRecord(Base):
+    __tablename__ = "attendance_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    attendance_session_id: Mapped[int] = mapped_column(ForeignKey("attendance_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    roll_number: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="present")  # present | absent | late | excused
+    corrected_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class ResourceBooking(Base):
+    __tablename__ = "resource_bookings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    room_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    booking_date: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    start_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    end_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(255), default="")
+    status: Mapped[str] = mapped_column(String(24), default="pending", index=True)  # pending | approved | rejected | cancelled | completed
+    requested_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    approved_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AnnouncementRecord(Base):
+    __tablename__ = "announcements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    audience: Mapped[str] = mapped_column(String(32), default="all")  # all | faculty | students | department
+    target_code: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SubscriptionRecord(Base):
+    __tablename__ = "subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    plan_code: Mapped[str] = mapped_column(String(32), default="enterprise")  # free | professional | enterprise
+    status: Mapped[str] = mapped_column(String(24), default="active")  # active | trial | suspended | cancelled
+    max_courses: Mapped[int] = mapped_column(Integer, default=500)
+    max_users: Mapped[int] = mapped_column(Integer, default=5000)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    subject: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(32), default="general")
+    priority: Mapped[str] = mapped_column(String(16), default="normal")
+    status: Mapped[str] = mapped_column(String(24), default="open", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
