@@ -72,6 +72,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "ADMINISTRATION",
     items: [
       { label: "Timetable History", to: "/app/history", icon: History, roles: ["admin", "faculty"] },
+      { label: "Campus & Exams", to: "/app/campus", icon: Building2, roles: ["admin", "faculty", "student"] },
       { label: "Notifications", to: "/app/notifications", icon: Bell, roles: ["admin", "faculty", "student"] },
       { label: "Settings", to: "/app/settings", icon: Settings, roles: ["admin", "faculty", "student"] },
     ],

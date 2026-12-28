@@ -404,3 +404,35 @@ export const phase4AiApi = {
       `/api/v1/ai/symbolic-rules/${timetableId}`
     ),
 };
+
+
+export const campusApi = {
+  listExamSessions: () =>
+    request<{ items: Array<{ id: number; name: string; exam_type: string; exam_date: string; start_time: string; end_time: string; status: string }> }>(
+      "/api/v1/campus/exams/sessions"
+    ),
+  createExamSession: (payload: { name: string; exam_type: string; exam_date: string; start_time: string; end_time: string }) =>
+    request<{ id: number; name: string }>("/api/v1/campus/exams/sessions", { method: "POST", body: JSON.stringify(payload) }),
+  listBookings: () =>
+    request<{ items: Array<{ id: number; room_code: string; booking_date: string; start_time: string; end_time: string; purpose: string; status: string }> }>(
+      "/api/v1/campus/bookings"
+    ),
+  createBooking: (payload: { room_code: string; booking_date: string; start_time: string; end_time: string; purpose: string }) =>
+    request<{ id: number; status: string }>("/api/v1/campus/bookings", { method: "POST", body: JSON.stringify(payload) }),
+  listAnnouncements: () =>
+    request<{ items: Array<{ id: number; title: string; body: string; audience: string; created_at: string | null }> }>(
+      "/api/v1/campus/announcements"
+    ),
+  createAnnouncement: (payload: { title: string; body: string; audience: string }) =>
+    request<{ id: number }>("/api/v1/campus/announcements", { method: "POST", body: JSON.stringify(payload) }),
+  getSubscription: () =>
+    request<{ plan_code: string; plan_name: string; max_courses: number; max_users: number; features: string[] }>(
+      "/api/v1/campus/subscription"
+    ),
+  listTickets: () =>
+    request<{ items: Array<{ id: number; subject: string; category: string; priority: string; status: string }> }>(
+      "/api/v1/campus/support/tickets"
+    ),
+  createTicket: (payload: { subject: string; description: string; category: string; priority: string }) =>
+    request<{ id: number }>("/api/v1/campus/support/tickets", { method: "POST", body: JSON.stringify(payload) }),
+};

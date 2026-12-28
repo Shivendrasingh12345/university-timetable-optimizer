@@ -38,6 +38,7 @@ def seed_default_data(db: Session) -> Dict[str, Any]:
     # 1. Roles
     role_map: Dict[str, Role] = {}
     for role_name, desc in [
+        ("super_admin", "Platform-level super administrator for multi-tenant SaaS operations"),
         ("admin", "University administrator with full scheduling and management privileges"),
         ("faculty", "Faculty member who can view schedules, manage availability, and request changes"),
         ("student", "Student who can view and export published section timetables"),
@@ -92,6 +93,14 @@ def seed_default_data(db: Session) -> Dict[str, Any]:
 
     # 5. Default Users (admin, faculty, student)
     default_users = [
+        (
+            "superadmin@unioptima.ai",
+            "Platform Super Admin",
+            "SuperAdmin@2026!",
+            "super_admin",
+            None,
+            None,
+        ),
         (
             settings.DEFAULT_ADMIN_EMAIL,
             "University Administrator",
