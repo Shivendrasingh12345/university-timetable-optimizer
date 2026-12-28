@@ -329,3 +329,178 @@ TimetableAssignment = TimetableAssignmentRecord
 OptimizationJob = OptimizationJobRecord
 TimetableVersion = TimetableVersionRecord
 AuditLog = AuditLogRecord
+
+
+# ===========================================================================
+# Phase 3: Advanced Smart Scheduling & Dynamic Timetable Management Models
+# ===========================================================================
+
+class FacultyLeaveRequest(Base):
+    __tablename__ = "faculty_leave_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    faculty_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    requested_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    leave_date: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # YYYY-MM-DD
+    day_of_week: Mapped[str] = mapped_column(String(16), nullable=False)
+    is_full_day: Mapped[bool] = mapped_column(Boolean, default=True)
+    start_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    end_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    # Approval status: pending | approved | rejected | cancelled
+    status: Mapped[str] = mapped_column(String(24), default="pending", index=True)
+    # Scheduling resolution status: unresolved | proposed | resolved
+    resolution_status: Mapped[str] = mapped_column(String(24), default="unresolved")
+    reviewed_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    review_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class ResourceUnavailability(Base):
+    __tablename__ = "resource_unavailability"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    room_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(32), default="unavailable")  # unavailable | under_maintenance | reserved | temporarily_closed
+    day_of_week: Mapped[str] = mapped_column(String(16), nullable=False)
+    date_str: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    start_time: Mapped[str] = mapped_column(String(10), default="00:00")
+    end_time: Mapped[str] = mapped_column(String(10), default="23:59")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ReschedulingRequest(Base):
+    __tablename__ = "rescheduling_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    timetable_id: Mapped[int] = mapped_column(ForeignKey("timetables.id", ondelete="CASCADE"), nullable=False, index=True)
+    disruption_type: Mapped[str] = mapped_column(String(40), nullable=False)  # faculty_leave | room_unavailable | holiday | event | manual
+    target_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    day_of_week: Mapped[str] = mapped_column(String(16), nullable=False)
+    start_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    end_time: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    # Workflow: requested -> analyzed -> proposed -> approved -> applied | rejected | cancelled | failed
+    status: Mapped[str] = mapped_column(String(24), default="requested", index=True)
+    requested_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    approved_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    affected_assignments_json: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ReschedulingProposal(Base):
+    __tablename__ = "rescheduling_proposals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("rescheduling_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    timetable_id: Mapped[int] = mapped_column(ForeignKey("timetables.id", ondelete="CASCADE"), nullable=False)
+    rank: Mapped[int] = mapped_column(Integer, default=1)
+    disruption_score: Mapped[float] = mapped_column(Float, default=0.0)
+    hard_violations: Mapped[int] = mapped_column(Integer, default=0)
+    soft_penalty_delta: Mapped[float] = mapped_column(Float, default=0.0)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    proposed_changes_json: Mapped[list] = mapped_column(JSON, default=list)
+    unresolved_json: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(24), default="proposed")  # proposed | approved | applied | rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class TimetableChange(Base):
+    __tablename__ = "timetable_changes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    timetable_id: Mapped[int] = mapped_column(ForeignKey("timetables.id", ondelete="CASCADE"), nullable=False, index=True)
+    assignment_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)  # move | create | delete | edit | lock | unlock
+    before_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    after_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    is_undone: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    changed_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class TimetableLock(Base):
+    __tablename__ = "timetable_locks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    timetable_id: Mapped[int] = mapped_column(ForeignKey("timetables.id", ondelete="CASCADE"), nullable=False, index=True)
+    lock_type: Mapped[str] = mapped_column(String(32), nullable=False)  # assignment | faculty | classroom | slot | cohort | day
+    target_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    locked_fields_json: Mapped[list] = mapped_column(JSON, default=list)
+    reason: Mapped[str] = mapped_column(String(255), default="")
+    locked_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AcademicCalendarEvent(Base):
+    __tablename__ = "academic_calendar_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(32), default="holiday")  # holiday | exam | workshop | meeting | break | special
+    event_date: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    day_of_week: Mapped[str] = mapped_column(String(16), nullable=False)
+    blocks_classes: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_recurring: Mapped[bool] = mapped_column(Boolean, default=False)
+    department_code: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SchedulingTemplate(Base):
+    __tablename__ = "scheduling_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    template_type: Mapped[str] = mapped_column(String(32), default="standard_weekly")
+    working_days_json: Mapped[list] = mapped_column(JSON, default=list)
+    session_duration_minutes: Mapped[int] = mapped_column(Integer, default=60)
+    lunch_start: Mapped[str] = mapped_column(String(10), default="13:00")
+    lunch_end: Mapped[str] = mapped_column(String(10), default="14:00")
+    slots_json: Mapped[list] = mapped_column(JSON, default=list)
+    constraints_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class NotificationRecord(Base):
+    __tablename__ = "notifications"
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key", name="uq_notif_user_idem"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
+
+
+class SubstituteFacultyAssignment(Base):
+    __tablename__ = "substitute_faculty_assignments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), nullable=False, index=True)
+    leave_request_id: Mapped[Optional[int]] = mapped_column(ForeignKey("faculty_leave_requests.id", ondelete="SET NULL"), nullable=True)
+    timetable_id: Mapped[int] = mapped_column(ForeignKey("timetables.id", ondelete="CASCADE"), nullable=False)
+    assignment_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    original_faculty_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    substitute_faculty_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    suitability_score: Mapped[float] = mapped_column(Float, default=0.0)
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    approved_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

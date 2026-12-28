@@ -277,3 +277,93 @@ export const assistantApi = {
       body: JSON.stringify({ message, timetable_id }),
     }),
 };
+
+
+export const schedulingApi = {
+  editAssignment: (
+    timetableId: number,
+    assignmentId: number,
+    payload: { day?: string; start_time?: string; end_time?: string; room_code?: string; faculty_code?: string; expected_version?: number }
+  ) =>
+    request<{ message: string; assignment_id: number }>(`/api/v1/scheduling/timetables/${timetableId}/assignments/${assignmentId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  undo: (timetableId: number) =>
+    request<{ message: string }>(`/api/v1/scheduling/timetables/${timetableId}/undo`, { method: "POST" }),
+  redo: (timetableId: number) =>
+    request<{ message: string }>(`/api/v1/scheduling/timetables/${timetableId}/redo`, { method: "POST" }),
+  createLock: (payload: { timetable_id: number; lock_type: string; target_id: string; reason?: string }) =>
+    request<{ id: number }>("/api/v1/scheduling/locks", { method: "POST", body: JSON.stringify(payload) }),
+  listLocks: (timetableId: number) =>
+    request<{ items: Array<{ id: number; lock_type: string; target_id: string; reason: string }> }>(`/api/v1/scheduling/locks/${timetableId}`),
+  getConflicts: (timetableId: number) =>
+    request<{
+      total_conflicts: number;
+      hard_violations: number;
+      soft_penalties: number;
+      can_publish: boolean;
+      conflicts: Array<{
+        conflict_id: string;
+        category: string;
+        severity: string;
+        explanation: string;
+        suggested_resolutions: string[];
+      }>;
+    }>(`/api/v1/scheduling/conflicts/${timetableId}`),
+  getRecommendations: (timetableId: number) =>
+    request<{
+      recommendations: Array<{
+        category: string;
+        problem: string;
+        proposed_action: string;
+        estimated_improvement: string;
+        measured_status: string;
+      }>;
+    }>(`/api/v1/scheduling/recommendations/${timetableId}`),
+  listLeaves: () =>
+    request<{
+      items: Array<{
+        id: number;
+        faculty_code: string;
+        leave_date: string;
+        day_of_week: string;
+        reason: string;
+        status: string;
+        resolution_status: string;
+      }>;
+    }>("/api/v1/scheduling/leaves"),
+  submitLeave: (payload: { faculty_code?: string; leave_date: string; day_of_week: string; is_full_day: boolean; reason: string }) =>
+    request<{ id: number; status: string }>("/api/v1/scheduling/leaves", { method: "POST", body: JSON.stringify(payload) }),
+  decideLeave: (leaveId: number, decision: "approved" | "rejected", timetableId?: number) =>
+    request<{ id: number; status: string; resolution_status: string }>(`/api/v1/scheduling/leaves/${leaveId}/decision`, {
+      method: "PATCH",
+      body: JSON.stringify({ decision, timetable_id: timetableId }),
+    }),
+  getRoomAvailability: () =>
+    request<{
+      rooms: Array<{ room_code: string; room_name: string; capacity: number; is_lab: boolean; building: string; status: string }>;
+    }>("/api/v1/scheduling/resources/availability"),
+  analyzeReschedule: (payload: {
+    timetable_id: number;
+    disruption_type: string;
+    target_ref: string;
+    day_of_week: string;
+    reason?: string;
+  }) =>
+    request<{
+      request_id: number;
+      affected_count: number;
+      proposals: Array<{ proposal_id: number; disruption_score: number; hard_violations: number; summary: string }>;
+    }>("/api/v1/scheduling/reschedule/analyze", { method: "POST", body: JSON.stringify(payload) }),
+  approveProposal: (proposalId: number) =>
+    request<{ message: string; current_version: number }>(`/api/v1/scheduling/reschedule/proposals/${proposalId}/approve`, {
+      method: "POST",
+    }),
+  listCalendarEvents: () =>
+    request<{ items: Array<{ id: number; title: string; event_type: string; event_date: string; day_of_week: string; blocks_classes: boolean }> }>(
+      "/api/v1/scheduling/calendar/events"
+    ),
+  createCalendarEvent: (payload: { title: string; event_type: string; event_date: string; day_of_week: string; blocks_classes: boolean }) =>
+    request<{ id: number }>("/api/v1/scheduling/calendar/events", { method: "POST", body: JSON.stringify(payload) }),
+};

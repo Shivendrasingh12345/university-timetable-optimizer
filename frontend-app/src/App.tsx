@@ -19,6 +19,7 @@ const OptimizationStudioPage = lazy(() => import("@/pages/OptimizationStudioPage
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
 const AssistantPage = lazy(() => import("@/pages/AssistantPage"));
 const HistoryPage = lazy(() => import("@/pages/HistoryPage"));
+const SmartSchedulingCenterPage = lazy(() => import("@/pages/SmartSchedulingCenterPage"));
 const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
@@ -92,6 +93,7 @@ export default function App() {
                   <Route path="academic/classrooms" element={<ProtectedRoute allowedRoles={["admin"]}><AcademicManagementPage entity="classrooms" /></ProtectedRoute>} />
                   <Route path="academic/cohorts" element={<ProtectedRoute allowedRoles={["admin"]}><AcademicManagementPage entity="cohorts" /></ProtectedRoute>} />
                   <Route path="optimization" element={<ProtectedRoute allowedRoles={["admin"]}><OptimizationStudioPage /></ProtectedRoute>} />
+                  <Route path="smart-scheduling" element={<ProtectedRoute allowedRoles={["admin", "faculty"]}><SmartSchedulingCenterPage /></ProtectedRoute>} />
                   <Route path="assistant" element={<AssistantPage />} />
                   <Route path="history" element={<ProtectedRoute allowedRoles={["admin", "faculty"]}><HistoryPage /></ProtectedRoute>} />
                   <Route path="notifications" element={<NotificationsPage />} />
