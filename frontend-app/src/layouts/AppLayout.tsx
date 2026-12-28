@@ -65,6 +65,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "AI Assistant", to: "/app/assistant", icon: Bot, roles: ["admin", "faculty", "student"] },
       { label: "Optimization Studio", to: "/app/optimization", icon: Cpu, roles: ["admin"] },
       { label: "Smart Scheduling", to: "/app/smart-scheduling", icon: Sparkles, roles: ["admin", "faculty"] },
+      { label: "AI Studio (Phase 4)", to: "/app/ai-studio", icon: Bot, roles: ["admin", "faculty"] },
     ],
   },
   {

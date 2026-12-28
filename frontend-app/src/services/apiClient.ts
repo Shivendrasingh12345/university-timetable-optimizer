@@ -367,3 +367,40 @@ export const schedulingApi = {
   createCalendarEvent: (payload: { title: string; event_type: string; event_date: string; day_of_week: string; blocks_classes: boolean }) =>
     request<{ id: number }>("/api/v1/scheduling/calendar/events", { method: "POST", body: JSON.stringify(payload) }),
 };
+
+
+export const phase4AiApi = {
+  multiAgentChat: (message: string, timetable_id?: number) =>
+    request<{
+      blocked: boolean;
+      intent: string;
+      reply: string;
+      agents_invoked: string[];
+      execution_trace: Array<{ step: number; agent: string; status: string }>;
+      requires_human_approval: boolean;
+      execution_time_ms: number;
+      data?: Record<string, unknown>;
+    }>("/api/v1/ai/agents/chat", { method: "POST", body: JSON.stringify({ message, timetable_id }) }),
+  recommendAlgorithm: (num_courses: number, num_rooms: number, num_locked = 0) =>
+    request<{ recommended_algorithm: string; reason: string; suggested_config: Record<string, number> }>(
+      `/api/v1/ai/optimize/recommend?num_courses=${num_courses}&num_rooms=${num_rooms}&num_locked=${num_locked}`
+    ),
+  runWhatIf: (payload: { timetable_id: number; name: string; scenario_type: string; parameters: Record<string, unknown> }) =>
+    request<{
+      scenario_id: number;
+      is_hypothetical_estimate: boolean;
+      affected_classes_count: number;
+      summary: string;
+      disruption_score?: number;
+    }>("/api/v1/ai/simulate/what-if", { method: "POST", body: JSON.stringify(payload) }),
+  searchKnowledge: (q: string) =>
+    request<{ query: string; results: Array<{ document_id: number; title: string; category: string; relevance_score: number; excerpt: string }> }>(
+      `/api/v1/ai/knowledge/search?q=${encodeURIComponent(q)}`
+    ),
+  addKnowledgeDoc: (payload: { title: string; category: string; content: string }) =>
+    request<{ id: number; title: string }>("/api/v1/ai/knowledge/documents", { method: "POST", body: JSON.stringify(payload) }),
+  checkSymbolicRules: (timetableId: number) =>
+    request<{ rules_checked: number; all_hard_rules_satisfied: boolean; triggered_rules: Array<{ rule_id: string; detail: string }> }>(
+      `/api/v1/ai/symbolic-rules/${timetableId}`
+    ),
+};

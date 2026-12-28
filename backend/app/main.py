@@ -11,6 +11,7 @@ from .database.db_importer import seed_default_data
 from .database.session import SessionLocal, init_db
 from .routes.auth_routes import router as auth_router
 from .routes.phase3_routes import router as phase3_router
+from .routes.phase4_routes import router as phase4_router
 from .routes.timetable_routes import router as timetable_router
 from .routes.v1_routes import router as v1_router
 
@@ -95,6 +96,7 @@ async def safe_global_exception_handler(request: Request, exc: Exception):
 app.include_router(auth_router)
 app.include_router(v1_router)
 app.include_router(phase3_router)
+app.include_router(phase4_router)
 app.include_router(timetable_router)
 
 
