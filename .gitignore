@@ -54,3 +54,11 @@ htmlcov/
 
 # Logs
 *.log
+
+# Local SQLite development database
+*.db
+*.sqlite3
+
+# Phase 2 React/Vite frontend build artifacts
+frontend-app/node_modules/
+frontend-app/dist/

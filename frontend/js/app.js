@@ -19,21 +19,17 @@ const DAY_LABELS = {
 };
 
 const VIEW_META = {
-  dashboard: {
-    title: "Dashboard Overview",
-    subtitle: "Academic Scheduling & Resource Management"
-  },
   timetable: {
-    title: "Weekly Timetable",
-    subtitle: "Interactive Monday–Saturday Schedule & Multi-View Explorer"
+    title: "Timetable Studio",
+    subtitle: "Generate and optimize conflict-free academic timetables."
+  },
+  assistant: {
+    title: "AI Assistant",
+    subtitle: "Live dataset & constraint-aware scheduling advisor (English, Hindi & Hinglish)"
   },
   analytics: {
-    title: "Advanced Analytics",
-    subtitle: "Faculty Workload, Room Utilization & Scheduling Conflict Insights"
-  },
-  results: {
-    title: "Optimization Results",
-    subtitle: "Greedy Baseline vs Multi-Objective Genetic Algorithm Metrics"
+    title: "Analytics & Visualization",
+    subtitle: "Greedy vs GA Benchmarks, ANN Quality Predictor, Room Utilization & Faculty Workload"
   },
   dataset: {
     title: "Dataset & Validation",
@@ -42,7 +38,7 @@ const VIEW_META = {
 };
 
 const STATE = {
-  activeView: "dashboard",
+  activeView: "timetable",
   viewMode: "overall", // "overall" | "faculty" | "room" | "cohort"
   activeDatasetName: "default",
   dataset: null,
@@ -114,7 +110,7 @@ function initUI() {
 
   document.getElementById("brandHomeLink")?.addEventListener("click", (e) => {
     e.preventDefault();
-    switchView("dashboard");
+    switchView("timetable");
     closeMobileSidebar();
   });
 
@@ -259,10 +255,16 @@ function initUI() {
     renderUnscheduledAnalyticsSection();
   });
 
-  // AI Timetable Assistant Chatbot
+  // AI Timetable Assistant Chatbot & ANN Refresh
   initAssistantChat();
+  document.getElementById("refreshAnnBtn")?.addEventListener("click", fetchAnnPrediction);
   document.getElementById("toggleGaSettingsBtn")?.addEventListener("click", () => {
-    document.getElementById("gaSettingsPanel")?.classList.toggle("hidden");
+    const panel = document.getElementById("gaSettingsPanel");
+    const btn = document.getElementById("toggleGaSettingsBtn");
+    if (panel) {
+      const hidden = panel.classList.toggle("hidden");
+      if (btn) btn.setAttribute("aria-expanded", String(!hidden));
+    }
   });
   document.getElementById("applyGaRunBtn")?.addEventListener("click", () => runGeneticOptimizer());
 
@@ -315,15 +317,22 @@ function switchView(viewName) {
   setText("topbarTitle", VIEW_META[viewName].title);
   setText("topbarSubtitle", VIEW_META[viewName].subtitle);
 
-  if (viewName === "results") {
-    renderComparisonSection();
-    renderCharts();
+  // Hide floating quick-launcher when already inside AI Assistant workspace
+  const fab = document.getElementById("assistantFabBtn");
+  if (fab) fab.classList.toggle("hidden", viewName === "assistant");
+
+  if (viewName === "assistant") {
+    if (ASSISTANT_HISTORY.length === 0) resetAssistantConversation();
+    document.getElementById("assistantInput")?.focus();
   } else if (viewName === "analytics") {
     if (STATE.analyticsData) {
       renderAnalyticsDashboard();
     } else {
       fetchAnalytics();
     }
+    renderSoftPenaltiesChart();
+    fetchAnnPrediction();
+    fetchExperimentsAnalytics();
   }
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -1639,9 +1648,149 @@ async function fetchAnalytics() {
     const data = await apiFetchJson(`/api/analytics?${qs}`);
     STATE.analyticsData = data;
     renderAnalyticsDashboard();
+    renderSoftPenaltiesChart();
+    fetchAnnPrediction();
+    fetchExperimentsAnalytics();
   } catch (err) {
     console.error("Analytics fetch error:", err);
     showAlertBanner(`Failed to load analytics: ${err.message}`, { retryFn: fetchAnalytics });
+  }
+}
+
+async function fetchAnnPrediction() {
+  try {
+    const data = await apiFetchJson(
+      `/api/analytics/ann-prediction?dataset=${encodeURIComponent(STATE.activeDatasetName)}`
+    );
+    setText("annPredictedVal", `${data.predicted_fitness} / 1000`);
+    setText("annActualVal", `${data.actual_fitness} / 1000`);
+    setText("annErrorVal", `${data.absolute_error} pts`);
+    setText("annStatusVal", data.model_loaded ? "Loaded" : "Unavailable");
+    setText("annModelArchSub", `Architecture: ${data.architecture} • Model: ${data.model_path}`);
+
+    const grid = document.getElementById("annFeaturesGrid");
+    if (grid && data.features) {
+      grid.innerHTML = Object.entries(data.features)
+        .map(
+          ([key, val]) => `
+          <div class="ann-feature-chip">
+            <span class="ann-feature-name">${escapeHtml(key.replace(/_/g, " "))}</span>
+            <span class="ann-feature-val">${escapeHtml(val)}</span>
+          </div>`
+        )
+        .join("");
+    }
+  } catch (err) {
+    console.warn("ANN prediction skipped:", err);
+    setText("annStatusVal", "Error");
+  }
+}
+
+function renderSoftPenaltiesChart() {
+  const bd = STATE.activeMetrics?.objective_breakdown;
+  if (!bd) return;
+  const labels = [
+    "Cohort Idle Gaps",
+    "Faculty Idle Gaps",
+    "Faculty Workload Balance",
+    "Room Capacity Waste",
+    "Timeslot Utilization",
+    "Course Weekly Spread"
+  ];
+  const values = [
+    bd.cohort_gaps ?? 0,
+    bd.faculty_gaps ?? 0,
+    bd.faculty_workload_balance ?? 0,
+    bd.room_capacity_allocation ?? 0,
+    bd.timeslot_utilization ?? 0,
+    bd.course_distribution ?? 0
+  ];
+
+  const used = renderChartJs("softPenaltiesChart", {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Penalty Points",
+          data: values,
+          backgroundColor: "#D97706",
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true } }
+    }
+  });
+  if (!used) {
+    const c = document.getElementById("softPenaltiesChart");
+    if (c) drawEmptyCanvasMessage(c.getContext("2d"), c.width, c.height, `Soft penalty total: ${STATE.activeMetrics.soft_penalties_score} pts`);
+  }
+}
+
+async function fetchExperimentsAnalytics() {
+  const tbody = document.getElementById("experimentComparisonTbody");
+  try {
+    const data = await apiFetchJson("/api/experiments");
+    if (!data.available || !Array.isArray(data.comparison) || data.comparison.length === 0) {
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted-text" style="text-align:center;">Saved experiment CSVs not found.</td></tr>`;
+      }
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = data.comparison
+        .map((r) => {
+          const hardZero = Number(r.hard_violations) === 0;
+          return `
+            <tr>
+              <td><strong>${escapeHtml(String(r.dataset).toUpperCase())}</strong></td>
+              <td>${escapeHtml(r.method)}</td>
+              <td>${escapeHtml(r.population_size)}</td>
+              <td>${escapeHtml(r.generations)}</td>
+              <td><strong>${escapeHtml(r.fitness_score)}</strong></td>
+              <td style="color:${hardZero ? "var(--success-text)" : "var(--danger-text)"}">${escapeHtml(r.hard_violations)}</td>
+              <td>${escapeHtml(r.soft_violations)} (${escapeHtml(r.soft_penalties)} pts)</td>
+              <td>${escapeHtml(r.execution_time_ms)} ms</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // Dataset-size comparison bar chart (Small / Medium / Large: Greedy vs Best GA Fitness)
+    const sizes = ["small", "medium", "large"];
+    const greedyFit = sizes.map((sz) => {
+      const row = data.comparison.find((r) => r.dataset.toLowerCase() === sz && r.method.toLowerCase().includes("greedy"));
+      return row ? Number(row.fitness_score) : 0;
+    });
+    const bestGaFit = sizes.map((sz) => {
+      const row = data.comparison.find((r) => r.dataset.toLowerCase() === sz && r.method.toLowerCase().includes("best ga"));
+      return row ? Number(row.fitness_score) : 0;
+    });
+
+    renderChartJs("datasetScalingChart", {
+      type: "bar",
+      data: {
+        labels: ["Small (16 courses)", "Medium (32 courses)", "Large (60 courses)"],
+        datasets: [
+          { label: "Greedy Baseline Fitness", data: greedyFit, backgroundColor: "#64748B", borderRadius: 4 },
+          { label: "Best GA Fitness", data: bestGaFit, backgroundColor: "#1E3A8A", borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: "top" } },
+        scales: { y: { beginAtZero: true, max: 1000 } }
+      }
+    });
+  } catch (err) {
+    console.warn("Experiment summary fetch skipped:", err);
   }
 }
 
@@ -2285,26 +2434,11 @@ const ASSISTANT_SESSION_ID = (() => {
 
 function initAssistantChat() {
   const fab = document.getElementById("assistantFabBtn");
-  const win = document.getElementById("assistantWindow");
-  const closeBtn = document.getElementById("closeAssistantBtn");
   const clearBtn = document.getElementById("clearAssistantBtn");
   const form = document.getElementById("assistantForm");
   const input = document.getElementById("assistantInput");
 
-  if (!fab || !win) return;
-
-  const toggleChat = (open) => {
-    const willOpen = typeof open === "boolean" ? open : win.classList.contains("hidden");
-    win.classList.toggle("hidden", !willOpen);
-    fab.setAttribute("aria-expanded", String(willOpen));
-    if (willOpen) {
-      if (ASSISTANT_HISTORY.length === 0) resetAssistantConversation();
-      input?.focus();
-    }
-  };
-
-  fab.addEventListener("click", () => toggleChat());
-  closeBtn?.addEventListener("click", () => toggleChat(false));
+  fab?.addEventListener("click", () => switchView("assistant"));
   clearBtn?.addEventListener("click", async () => {
     try {
       await fetch(`${API_BASE}/api/assistant/reset?session_id=${encodeURIComponent(ASSISTANT_SESSION_ID)}`, {
@@ -2323,6 +2457,10 @@ function initAssistantChat() {
     input.value = "";
     await sendAssistantMessage(text);
   });
+
+  if (ASSISTANT_HISTORY.length === 0) {
+    resetAssistantConversation();
+  }
 }
 
 function resetAssistantConversation() {

@@ -197,40 +197,43 @@ docker run -p 8000:8000 university-timetable-optimizer
 |---|---|---|
 | `GET` | `/api/dashboard/stats` | Live dashboard overview metrics (courses, faculty, rooms, scheduled/unscheduled classes, conflicts, room utilization, faculty workload) |
 | `GET` | `/api/analytics` | Full Advanced Analytics payload (6 KPIs, faculty workload, room utilization, conflicts, optimization performance, unscheduled classes) with global multi-filters |
+| `GET` | `/api/analytics/ann-prediction` | Predict schedule fitness (0–1000) using pretrained NumPy MLP (`results/models/timetable_ann_model.npz`) |
 | `GET` | `/api/analytics/export/pdf` | Download multi-section printable Analytics PDF report |
 | `GET` | `/api/analytics/export/csv/{report_type}` | Download filtered CSV (`faculty-workload`, `room-utilization`, `conflicts`, `unscheduled-classes`, `optimization-comparison`) |
+| `POST` | `/api/assistant/chat` | Conversational AI Timetable Assistant (multilingual English/Hindi/Hinglish, grounded in live schedule & validator) |
+| `POST` | `/api/assistant/confirm` | Revalidate and apply (or cancel) a proposed timetable rescheduling change |
+| `POST` | `/api/assistant/reset` | Reset conversation memory for the active user session |
 | `GET` | `/api/timetable` | Retrieve enriched timetable with optional `faculty_id`, `room_id`, `course_id`, `cohort_id`, and `day` filters |
 | `GET` | `/api/export/csv` | Download currently filtered (or full) timetable as structured CSV |
 | `GET` | `/api/export/pdf` | Download currently filtered (or full) timetable as a printable landscape PDF |
-| `GET` | `/api/experiments` | Load GA experiment results |
+| `GET` | `/api/experiments` | Load saved GA experiment results (`experiments/ga_comparison.csv` & per-dataset results) |
 
 ---
 
-## 🖥️ Interactive Timetable Dashboard
+## 🖥️ UniOptima 4-Section Web Interface
 
-The frontend (`frontend/index.html`, `frontend/css/style.css`, `frontend/js/app.js`) provides a responsive university scheduling dashboard branded for **Galgotias University**:
+The frontend (`frontend/index.html`, `frontend/css/style.css`, `frontend/js/app.js`) is organized into **four clean, responsive sections** accessible directly from the root URL (`/` redirects to `/static/index.html`):
 
-- **Sidebar & Top Navigation Bar:** Quick switching between *Dashboard Overview*, *Weekly Timetable*, *Optimization Results*, and *Dataset & Validation*, with mobile drawer support.
-- **Live Dashboard Overview (8 KPIs):** Displays actual backend metrics for Total Courses, Total Faculty Members, Total Classrooms, Total Scheduled Classes, Unscheduled Classes, Scheduling Conflicts, Room Utilization %, and Faculty Workload %.
-- **Interactive Weekly Timetable (Monday–Saturday):** Color-coded by course category with a clear legend and proper empty-slot handling.
-- **4 Viewing Modes:** Overall University Timetable, Faculty-wise Timetable, Classroom-wise Timetable, and Student Cohort-wise Timetable.
-- **5 Dynamic Filters + Clear Filters:** Filter dynamically by Faculty, Classroom, Course, Student Cohort, and Day (Monday–Saturday) without reloading the page.
-- **Read-Only Class Details Modal:** Click any scheduled class card to inspect course details, faculty information, classroom capacity/building, student cohort, scheduled day/time, and relevant constraints.
-- **Filtered Exports:** Export the currently filtered timetable to **PDF** (`GET /api/export/pdf`, generated via existing `matplotlib` with title, active filter summary, and generation date) or **CSV** (`GET /api/export/csv`).
+1. **Timetable Studio (Default Homepage):** Clean dataset summary strip, 4 live status cards (`Hard Conflicts`, `Fitness Score`, `Scheduled Classes`, `Execution Time`), Greedy & GA scheduling buttons, collapsed `Advanced GA Settings` drawer, interactive Monday–Saturday timetable (`Master`, `Faculty-wise`, `Classroom-wise`, `Cohort-wise`), 5 dynamic filters, course category legend, read-only class detail modal, and filtered PDF/CSV exports.
+2. **AI Assistant:** Full-page grounded conversational assistant powered by `backend/app/services/ai_assistant.py` (`/api/assistant/chat`, `/api/assistant/confirm`, `/api/assistant/reset`) supporting English, Hindi, and Hinglish schedule queries, free room lookup, workload/conflict checks, and constraint-validated rescheduling with explicit Confirm/Cancel actions.
+3. **Analytics & Visualization:** Interactive Chart.js graphs backed by real API & experiment data — Greedy vs. GA comparison, GA fitness convergence, hard constraint violations, soft penalties multi-objective breakdown, room utilization (bar + doughnut), faculty workload, dataset-size scaling & execution time (`Small / Medium / Large`), unscheduled classes diagnostics, **Pretrained ANN Timetable Quality Predictor** (`results/models/timetable_ann_model.npz`), and PDF/CSV analytics report exports.
+4. **Dataset & Validation:** Switch built-in benchmark datasets (`Default`, `Small`, `Medium`, `Large`), upload custom 5-CSV datasets with strict Step 2 schema, empty-value, duplicate-ID, and cross-reference validation feedback, and preview all 5 loaded tables.
 
-### Screenshots
+### Verified E2E Screenshots (`evidence/screenshots/`)
 
-Dashboard screenshots can be captured from `http://127.0.0.1:8000/static/index.html` and stored in `evidence/screenshots/`:
-- `dashboard_overview.png` — 8 KPI cards and active schedule summary
-- `weekly_timetable.png` — Monday–Saturday color-coded grid, 4 view modes, and 5 filters
-- `class_details_modal.png` — Read-only session details and constraint breakdown
-- `optimization_results.png` — Greedy vs Genetic Algorithm comparison and convergence charts
+- `e2e_01_timetable_studio.png` — Timetable Studio homepage (compact summary, 4 live KPIs, interactive weekly grid)
+- `e2e_02_ai_assistant.png` — AI Timetable Assistant live grounded conversation & diagnostics
+- `e2e_03_analytics_dashboard.png` — Analytics & Visualization (Chart.js graphs, ANN predictor, dataset-size scaling)
+- `e2e_04_dataset_validation.png` — Dataset & Validation with live invalid-CSV rejection feedback
 
-### Dashboard Testing
+### Testing & Verification Commands
 
-Run the dashboard and API test suite:
 ```bash
-python -m pytest backend/tests/test_dashboard_api.py backend/tests/test_api.py -v
+# Run complete backend unit, integration, AI Assistant, Analytics, ANN & Step 2 suite (73 tests)
+python -m pytest backend/tests -v --tb=short
+
+# Run Playwright End-to-End frontend verification (with server running on 127.0.0.1:8000)
+python -m pytest tests/e2e/test_frontend_playwright.py -v --tb=short
 ```
 
 ---
@@ -284,30 +287,31 @@ Where `total_penalty = hard_penalty + soft_penalty` and hard weights are 10–30
 
 ---
 
-## 📄 License
-<<<<<<< HEAD
-Academic Capstone Project &bull; SC05 Milestone 1
+## 📊 Step 2: Reproducible Scenarios & Data-Quality Validation
+
+- **Scenario Generator & Validator:** `backend/app/services/scenario_generator.py` (5 seeded scenarios: `small_feasible`, `typical_feasible`, `large_feasible`, `edge_tight_capacity`, `invalid_capacity_and_lab`)
+  ```bash
+  python -m backend.app.services.scenario_generator --seed 42
+  ```
+- **Benchmark Dataset Generator:** `scripts/generate_datasets.py` (`small`, `medium`, `large`)
+  ```bash
+  python -m scripts.generate_datasets --dataset all --seed 42
+  ```
+- **Data-Quality & Invalid-Data Report:** [`results/reports/step2_data_quality_report.md`](results/reports/step2_data_quality_report.md) and [`results/reports/step2_scenario_summary.csv`](results/reports/step2_scenario_summary.csv)
+- **Step 2 Automated Tests (Reproducibility + Missing-Field, Empty-Value, Duplicate-ID & Cross-Reference Rejection):**
+  ```bash
+  python -m pytest backend/tests/test_scenarios.py -v
+  ```
 
 ---
 
-## 📊 Step 2: Scenario Generation, Validation & Data Inspection
+## 🌐 Deployment
 
-- **Scenario Generator & Validator:** `backend/app/services/scenario_generator.py`
-  ```bash
-  python -m backend.app.services.scenario_generator
-  ```
-  Generates 5 reproducible scenarios in `data/scenarios/` (`small_feasible`, `typical_feasible`, `large_feasible`, `edge_tight_capacity`, `invalid_capacity_and_lab`) and writes:
-  - `results/reports/step2_data_quality_report.md`
-  - `results/reports/step2_scenario_summary.csv`
-- **Data-Inspection Notebook:** `docs/step2_data_inspection.ipynb` (executed with outputs saved). To re-run:
-  ```bash
-  python -m jupyter nbconvert --to notebook --execute --inplace docs/step2_data_inspection.ipynb
-  ```
-- **Step 2 Automated Tests:** `backend/tests/test_scenarios.py`
-  ```bash
-  python -m pytest -c config/pytest.ini -p no:cacheprovider -q
-  ```
-=======
+- **Public Render URL (configured in `render.yaml`):** `https://university-timetable-optimizer.onrender.com` (`/` redirects directly to `/static/index.html`, `/health` for health checks, `/docs` for OpenAPI).
+- **CI/CD Workflows:** `.github/workflows/ci.yml` (Lint, Unit, Integration, Coverage, Playwright E2E, Docker Build) and `.github/workflows/deploy.yml` (Render CD gated on CI success on `main`).
 
-Academic Capstone Project &bull; SC05 Milestone 2
->>>>>>> e54f670 (M2: Multi-objective GA, Product V2 dashboard, 243 GA experiments, docs and evidence)
+---
+
+## 📄 License
+
+Academic Capstone Project &bull; SC05 Final Submission (Galgotias University)

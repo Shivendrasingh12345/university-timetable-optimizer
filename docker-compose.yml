@@ -1,25 +1,46 @@
 services:
-  timetable-app:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unioptima-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unioptima}
+      POSTGRES_USER: ${POSTGRES_USER:-unioptima}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unioptima} -d ${POSTGRES_DB:-unioptima}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: university-timetable-optimizer
+    container_name: unioptima-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
-      - "${PORT:-8000}:8000"
-    env_file:
-      - path: .env
-        required: false
+      - "8000:8000"
     environment:
       APP_ENV: ${APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      PORT: 8000
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://unioptima:change_me_in_production@postgres:5432/unioptima}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-replace_with_64_char_random_secret}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
-    volumes:
-      - ./results:/app/results
-    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
-      interval: 30s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 15s
+
+volumes:
+  postgres_data:
