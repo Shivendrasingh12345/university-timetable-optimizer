@@ -7,7 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from .database.db_importer import seed_default_data
+from .database.session import SessionLocal, init_db
+from .routes.auth_routes import router as auth_router
 from .routes.timetable_routes import router as timetable_router
+from .routes.v1_routes import router as v1_router
 
 # Structured application logging
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
@@ -22,15 +26,18 @@ logger = logging.getLogger("university_timetable_optimizer")
 
 OPENAPI_TAGS = [
     {"name": "Health", "description": "Application health and readiness monitoring endpoints."},
-    {"name": "Timetable", "description": "Datasets, Greedy & Genetic Algorithm scheduling, timetable filtering, analytics, and PDF/CSV exports."},
+    {"name": "Authentication", "description": "JWT authentication, Argon2id password management, and RBAC session endpoints."},
+    {"name": "Production API v1", "description": "Persistent PostgreSQL timetables, lifecycle & versioning, async optimization jobs, validated CSV/Excel imports, academic CRUD, and audit logs."},
+    {"name": "Timetable", "description": "Datasets, Greedy & Genetic Algorithm scheduling, timetable filtering, analytics, AI assistant, and PDF/CSV exports."},
 ]
 
 app = FastAPI(
     title="University Timetable Optimizer API",
     description=(
-        "Automated University Timetable Optimization platform powered by a deterministic "
-        "**Greedy Baseline Heuristic** and an advanced **Multi-Objective Genetic Algorithm** "
-        "with constraint repair, real-time analytics, and filtered PDF/CSV exports."
+        "Production academic scheduling platform powered by **PostgreSQL + SQLAlchemy**, "
+        "**JWT + Argon2id RBAC**, deterministic **Greedy Baseline Heuristic**, "
+        "**Multi-Objective Genetic Algorithm** with constraint repair, real-time analytics, "
+        "an authenticated AI Timetable Assistant, and filtered PDF/CSV exports."
     ),
     version=APP_VERSION,
     docs_url="/docs",
@@ -56,7 +63,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=False if "*" in allowed_origins else True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
@@ -84,7 +91,24 @@ async def safe_global_exception_handler(request: Request, exc: Exception):
 
 
 # Register API routes
+app.include_router(auth_router)
+app.include_router(v1_router)
 app.include_router(timetable_router)
+
+
+@app.on_event("startup")
+def _startup_initialize_database():
+    """Initialize relational tables and idempotently seed default university, roles, and users."""
+    try:
+        init_db()
+        db = SessionLocal()
+        try:
+            seed_default_data(db)
+        finally:
+            db.close()
+        logger.info("UniOptima AI database initialized and seeded.")
+    except Exception as exc:
+        logger.warning("Database startup initialization skipped or failed: %s", exc)
 
 
 def _health_payload():

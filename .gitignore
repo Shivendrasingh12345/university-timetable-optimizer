@@ -54,3 +54,7 @@ htmlcov/
 
 # Logs
 *.log
+
+# Local SQLite development database
+*.db
+*.sqlite3

@@ -58,6 +58,12 @@
         <button class="sidebar-sublink" data-quick-mode="overall">Overall University</button>
         <button class="sidebar-sublink" data-quick-mode="faculty">Faculty-wise Schedule</button>
         <button class="sidebar-sublink" data-quick-mode="room">Classroom-wise Schedule</button>
+
+        <div class="nav-group-label" style="margin-top: 1.25rem;">Account &amp; Persistence</div>
+        <div id="authUserBadge" class="hidden" style="padding: 0.45rem 0.75rem; font-size: 0.78rem; color: #1e3a8a; background: #eff6ff; border-radius: 6px; margin-bottom: 0.4rem;"></div>
+        <button class="sidebar-sublink" id="openLoginBtn" type="button">Sign In (JWT)</button>
+        <button class="sidebar-sublink hidden" id="openSavedHistoryBtn" type="button">Saved Timetables</button>
+        <button class="sidebar-sublink hidden" id="authLogoutBtn" type="button" style="color: #dc2626;">Sign Out</button>
         <button class="sidebar-sublink" data-quick-mode="cohort">Cohort-wise Schedule</button>
       </nav>
 
@@ -928,6 +934,62 @@
     </div>
   </div>
 
+  <!-- Login Modal (JWT Authentication) -->
+  <div id="authLoginModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authLoginTitle">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <div>
+          <span class="detail-badge">UniOptima AI</span>
+          <h3 class="modal-title" id="authLoginTitle">Sign In</h3>
+        </div>
+        <button id="closeLoginModalBtn" class="icon-btn" aria-label="Close login">&times;</button>
+      </div>
+      <form id="authLoginForm" class="modal-body" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <div id="authLoginError" class="hidden" style="padding: 0.6rem 0.75rem; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; font-size: 0.85rem;"></div>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem;">
+          <span>Email</span>
+          <input id="authEmailInput" type="email" required placeholder="admin@galgotias.edu.in" style="padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem;">
+          <span>Password</span>
+          <input id="authPasswordInput" type="password" required placeholder="Enter password" style="padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </label>
+        <button id="authLoginSubmitBtn" type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Saved Timetable History Modal -->
+  <div id="savedHistoryModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="savedHistoryTitle">
+    <div class="modal-card" style="max-width: 720px;">
+      <div class="modal-header">
+        <div>
+          <span class="detail-badge">PostgreSQL Persistence</span>
+          <h3 class="modal-title" id="savedHistoryTitle">Saved Timetable History</h3>
+        </div>
+        <button id="closeSavedHistoryBtn" class="icon-btn" aria-label="Close saved history">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="simple-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Algorithm</th>
+                <th>Status</th>
+                <th>Fitness</th>
+                <th>Version</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="savedHistoryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/app.js?v=8"></script>
+  <script src="js/auth_ui.js?v=9"></script>
 </body>
 </html>
